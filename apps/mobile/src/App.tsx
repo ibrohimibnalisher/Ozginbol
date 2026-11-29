@@ -47,7 +47,15 @@ function Shell() {
       </View>
     );
   }
-  if (!state.profile) return <Onboarding onDone={(p) => dispatch({ type: "setProfile", profile: p })} />;
+  if (!state.profile)
+    return (
+      <Onboarding
+        onDone={(p, tape) => {
+          dispatch({ type: "setProfile", profile: p });
+          if (tape && p.bodyFatPct !== undefined) dispatch({ type: "measure", m: { day: dayKey(), ...tape, weightKg: p.weightKg, bodyFatPct: p.bodyFatPct } });
+        }}
+      />
+    );
 
   const on = (id: string) => tab === id && !adding && !myFoods && !body && !menu && !photos;
   const openAdd = (meal?: MealType) => {
@@ -73,7 +81,7 @@ function Shell() {
         ) : adding ? (
           <AddFood day={day} meal={adding} onClose={() => setAdding(null)} onMyFoods={() => setMyFoods(true)} />
         ) : tab === "today" ? (
-          <Today day={day} setDay={setDay} onAdd={openAdd} onMenu={() => setMenu(true)} />
+          <Today day={day} setDay={setDay} onAdd={openAdd} onMenu={() => setMenu(true)} onBody={() => setBody(true)} />
         ) : tab === "progress" ? (
           <Progress onBody={() => setBody(true)} onPhotos={() => setPhotos(true)} />
         ) : tab === "training" ? (
@@ -89,7 +97,7 @@ function Shell() {
           backgroundColor: t.card,
           borderTopColor: t.border,
           borderTopWidth: t.dark ? 1 : 0,
-          shadowColor: "#0b1a12",
+          shadowColor: "#050a19",
           shadowOpacity: t.dark ? 0 : 0.06,
           shadowRadius: 12,
           shadowOffset: { width: 0, height: -4 },

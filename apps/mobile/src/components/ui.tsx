@@ -14,7 +14,7 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
           padding: 18,
           borderWidth: t.dark ? 1 : 0,
           borderColor: t.border,
-          shadowColor: "#0b1a12",
+          shadowColor: "#050a19",
           shadowOpacity: t.dark ? 0 : 0.06,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: 6 },

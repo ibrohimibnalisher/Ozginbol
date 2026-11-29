@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Circle, Rect } from "react-native-svg";
 import type { Activity, Goal, Profile, Sex } from "@ozginbol/core";
-import { GOAL_INFO, LANGS, computeTargets } from "@ozginbol/core";
+import { FAT_CATEGORY_LABELS, GOAL_INFO, LANGS, MEASURE_TIPS, bodyComposition, computeTargets, measurementError } from "@ozginbol/core";
 import { Button, Icon, Input, Muted, Row, Segmented, type IconName } from "../components/ui";
 import { useDiary, useT } from "../store";
 import { useTheme } from "../theme";
@@ -22,7 +22,13 @@ export const GOALS: { id: Goal; label: string; hint: string; icon: IconName }[] 
 ];
 
 /** Profile form used for first launch and for editing later. */
-export function ProfileForm({ initial, onDone, cta }: { initial?: Profile | null; onDone: (p: Profile) => void; cta: string }) {
+export interface Tape {
+  neckCm: number;
+  waistCm: number;
+  hipCm?: number;
+}
+
+export function ProfileForm({ initial, onDone, cta, measure }: { initial?: Profile | null; onDone: (p: Profile, tape?: Tape) => void; cta: string; measure?: boolean }) {
   const t = useTheme();
   const { tr } = useT();
   const [sex, setSex] = useState<Sex>(initial?.sex ?? "male");
@@ -34,6 +40,10 @@ export function ProfileForm({ initial, onDone, cta }: { initial?: Profile | null
   const [rate, setRate] = useState<number>(initial?.rateKgPerWeek ?? GOAL_INFO[initial?.goal ?? "lose"].defaultRate);
   const [target, setTarget] = useState(initial?.targetWeightKg ? String(initial.targetWeightKg) : "");
   const [fatPct, setFatPct] = useState(initial?.bodyFatPct ? String(initial.bodyFatPct) : "");
+  const [neck, setNeck] = useState("");
+  const [waist, setWaist] = useState("");
+  const [hip, setHip] = useState("");
+  const [tips, setTips] = useState(false);
 
   const n = (s: string) => parseFloat(s.replace(",", "."));
   const p: Profile = {
@@ -43,6 +53,10 @@ export function ProfileForm({ initial, onDone, cta }: { initial?: Profile | null
     ...(n(fatPct) > 0 ? { bodyFatPct: n(fatPct) } : {}),
   };
   const valid = p.age >= 14 && p.age <= 100 && p.heightCm >= 120 && p.heightCm <= 230 && p.weightKg >= 30 && p.weightKg <= 300;
+  const tape: Tape | undefined = n(neck) > 0 && n(waist) > 0 && (sex === "male" || n(hip) > 0) ? { neckCm: n(neck), waistCm: n(waist), ...(sex === "female" ? { hipCm: n(hip) } : {}) } : undefined;
+  const tapeError = measure && valid && tape ? measurementError({ sex, age: p.age, heightCm: p.heightCm, weightKg: p.weightKg, ...tape }) : null;
+  const comp = measure && valid && tape && !tapeError ? bodyComposition({ sex, age: p.age, heightCm: p.heightCm, weightKg: p.weightKg, ...tape }) : null;
+  if (comp) p.bodyFatPct = comp.bodyFatPct;
   const preview = valid ? computeTargets(p) : null;
 
   const label = (s: string) => <Text style={{ color: t.text, marginBottom: 8, marginTop: 20, fontSize: 14, fontWeight: "800" }}>{tr(s)}</Text>;
@@ -141,11 +155,63 @@ export function ProfileForm({ initial, onDone, cta }: { initial?: Profile | null
             <Input value={target} onChangeText={setTarget} keyboardType="decimal-pad" placeholder={tr("ixtiyoriy")} />
           </View>
         )}
-        <View style={{ flex: 1 }}>
-          {label("Yog' foizi, %")}
-          <Input value={fatPct} onChangeText={setFatPct} keyboardType="decimal-pad" placeholder={tr("bilsangiz")} />
-        </View>
+        {!measure && (
+          <View style={{ flex: 1 }}>
+            {label("Yog' foizi, %")}
+            <Input value={fatPct} onChangeText={setFatPct} keyboardType="decimal-pad" placeholder={tr("bilsangiz")} />
+          </View>
+        )}
       </View>
+
+      {measure && (
+        <View style={{ marginTop: 22, backgroundColor: t.card, borderRadius: 22, padding: 16, borderWidth: 1, borderColor: t.border, gap: 10 }}>
+          <Row style={{ gap: 12 }}>
+            <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: t.accentSoft, alignItems: "center", justifyContent: "center" }}>
+              <Icon name="ruler" size={20} color={t.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.text, fontSize: 16, fontWeight: "800" }}>{tr("Yog' foizini o'lchash")}</Text>
+              <Muted style={{ fontSize: 12 }}>{tr("US Navy lenta usuli")} · {tr("ixtiyoriy")}</Muted>
+            </View>
+          </Row>
+          <Row style={{ gap: 10 }}>
+            {[
+              ["Bo'yin", neck, setNeck, "38"],
+              ["Bel", waist, setWaist, "86"],
+              ...(sex === "female" ? [["Son (bo'ksa)", hip, setHip, "98"]] : []),
+            ].map(([l, v, set, ph]) => (
+              <View key={l as string} style={{ flex: 1 }}>
+                <Text style={{ color: t.muted, fontSize: 12, fontWeight: "800", marginBottom: 6 }}>{tr(l as string)}, {tr("sm")}</Text>
+                <Input value={v as string} onChangeText={set as (x: string) => void} keyboardType="decimal-pad" placeholder={ph as string} />
+              </View>
+            ))}
+          </Row>
+          <Pressable onPress={() => setTips((x) => !x)} hitSlop={6}>
+            <Text style={{ color: t.accent, fontWeight: "700", fontSize: 13 }}>{tr("Qanday o'lchanadi?")} {tips ? "▴" : "▾"}</Text>
+          </Pressable>
+          {tips &&
+            MEASURE_TIPS.filter((m) => m.key !== "hip" || sex === "female").map((m) => (
+              <Text key={m.key} style={{ color: t.muted, fontSize: 12.5, lineHeight: 18 }}>
+                <Text style={{ fontWeight: "800", color: t.text }}>{tr(m.label)}: </Text>
+                {tr(m.tip)}
+              </Text>
+            ))}
+          {tapeError && <Text style={{ color: t.warn, fontSize: 13 }}>{tr(tapeError)}</Text>}
+          {comp ? (
+            <Row style={{ backgroundColor: t.accentSoft, borderRadius: 16, padding: 12, gap: 12 }}>
+              <Text style={{ color: t.accentStrong, fontSize: 28, fontWeight: "800", letterSpacing: -0.8 }}>{comp.bodyFatPct}%</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.text, fontWeight: "800" }}>{tr(FAT_CATEGORY_LABELS[comp.category])}</Text>
+                <Muted style={{ fontSize: 12 }}>
+                  {tr("Sog'lom oraliq: {a}-{b}%", { a: comp.healthyRange[0], b: comp.healthyRange[1] })} · {tr("Yog' massasi: {f} kg · yog'siz massa: {l} kg", { f: comp.fatMassKg, l: comp.leanMassKg })}
+                </Muted>
+              </View>
+            </Row>
+          ) : (
+            !tapeError && <Muted style={{ fontSize: 12 }}>{valid ? tr("O'lchamlarni yozing, natija shu yerda chiqadi.") : tr("Avval yosh, bo'y va vaznni yozing.")}</Muted>
+          )}
+        </View>
+      )}
 
       {preview && (
         <View style={{ marginTop: 22, backgroundColor: t.hero, borderRadius: 24, padding: 20, overflow: "hidden" }}>
@@ -189,7 +255,7 @@ export function ProfileForm({ initial, onDone, cta }: { initial?: Profile | null
       )}
 
       <View style={{ marginTop: 18 }}>
-        <Button title={cta} onPress={() => valid && onDone(p)} disabled={!valid} />
+        <Button title={cta} onPress={() => valid && onDone(p, comp ? tape : undefined)} disabled={!valid} />
       </View>
     </View>
   );
@@ -198,14 +264,14 @@ export function ProfileForm({ initial, onDone, cta }: { initial?: Profile | null
 function Logo({ size = 44 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 32 32">
-      <Rect width={32} height={32} rx={10} fill="#2bd177" />
-      <Circle cx={16} cy={16} r={8.5} fill="none" stroke="#04110a" strokeWidth={3} strokeDasharray="40 60" strokeLinecap="round" transform="rotate(-90 16 16)" />
-      <Circle cx={16} cy={16} r={2.6} fill="#04110a" />
+      <Rect width={32} height={32} rx={10} fill="#ffffff" />
+      <Circle cx={16} cy={16} r={8.5} fill="none" stroke="#14306e" strokeWidth={3} strokeDasharray="40 60" strokeLinecap="round" transform="rotate(-90 16 16)" />
+      <Circle cx={16} cy={16} r={2.6} fill="#14306e" />
     </Svg>
   );
 }
 
-export default function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
+export default function Onboarding({ onDone }: { onDone: (p: Profile, tape?: Tape) => void }) {
   const t = useTheme();
   const { tr, lang } = useT();
   const { dispatch } = useDiary();
@@ -223,7 +289,7 @@ export default function Onboarding({ onDone }: { onDone: (p: Profile) => void })
                 accessibilityLabel={l.label}
                 style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: lang === l.id ? t.heroAccent : "rgba(255,255,255,0.08)" }}
               >
-                <Text style={{ color: lang === l.id ? "#04110a" : t.heroText, fontWeight: "800", fontSize: 12 }}>{l.short}</Text>
+                <Text style={{ color: lang === l.id ? "#050a19" : t.heroText, fontWeight: "800", fontSize: 12 }}>{l.short}</Text>
               </Pressable>
             ))}
           </Row>
@@ -235,7 +301,7 @@ export default function Onboarding({ onDone }: { onDone: (p: Profile) => void })
       </View>
       <View style={{ paddingHorizontal: 20 }}>
         <Text style={{ color: t.text, fontSize: 20, fontWeight: "800", letterSpacing: -0.4, marginTop: 22 }}>{tr("Maqsadingizni aniqlaylik")}</Text>
-        <ProfileForm onDone={onDone} cta={tr("Boshlash")} />
+        <ProfileForm onDone={onDone} cta={tr("Boshlash")} measure />
       </View>
     </ScrollView>
   );

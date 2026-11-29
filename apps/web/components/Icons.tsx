@@ -4,13 +4,13 @@ export const Logo = ({ size = 30 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
     <defs>
       <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#5fe39a" />
-        <stop offset="1" stopColor="#12a150" />
+        <stop offset="0" stopColor="#2a55b8" />
+        <stop offset="1" stopColor="#0b1a45" />
       </linearGradient>
     </defs>
     <rect width="32" height="32" rx="10" fill="url(#lg)" />
-    <circle cx="16" cy="16" r="8.5" fill="none" stroke="#04110a" strokeWidth="3" strokeDasharray="40 60" strokeLinecap="round" transform="rotate(-90 16 16)" />
-    <circle cx="16" cy="16" r="2.6" fill="#04110a" />
+    <circle cx="16" cy="16" r="8.5" fill="none" stroke="#ffffff" strokeWidth="3" strokeDasharray="40 60" strokeLinecap="round" transform="rotate(-90 16 16)" />
+    <circle cx="16" cy="16" r="2.6" fill="#ffffff" />
   </svg>
 );
 export const Sun = () => (

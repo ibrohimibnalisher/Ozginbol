@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#06180f",
+  themeColor: "#060e26",
 };
 
 // Applies the saved theme before first paint, so there is no flash.

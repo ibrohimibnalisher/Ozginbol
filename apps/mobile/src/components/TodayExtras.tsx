@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { FASTING_PLANS, FASTING_WARNING, MICRO_INFO, fastingStatus, formatDuration, formatMicro, microGaps, microReport, microTargets, sumMicros, type MicroRow } from "@ozginbol/core";
+import { FAT_CATEGORY_BOUNDS, FAT_CATEGORY_LABELS, FASTING_PLANS, FASTING_WARNING, MICRO_INFO, fatCategory, monthDay, fastingStatus, formatDuration, formatMicro, microGaps, microReport, microTargets, sumMicros, type MicroRow } from "@ozginbol/core";
 import { quality, stepsKcal, summarize } from "../diary";
 import { cancelFastEnd, scheduleFastEnd } from "../reminders";
 import { useStepCounter } from "../steps";
@@ -243,5 +243,79 @@ export function MicrosCard({ day }: { day: string }) {
         <Text style={{ color: t.accent, fontWeight: "800" }}>{all ? tr("Qisqartirish") : tr("Hammasini ko'rish ({n})", { n: rows.length })}</Text>
       </Pressable>
     </Card>
+  );
+}
+
+/** Body fat on the home screen: last US Navy result, where it sits on the scale, and a way to re-measure. */
+export function BodyFatCard({ onBody }: { onBody: () => void }) {
+  const t = useTheme();
+  const { state } = useDiary();
+  const { tr, lang } = useT();
+  const p = state.profile;
+  if (!p) return null;
+  const pct = p.bodyFatPct;
+  if (pct === undefined) {
+    return (
+      <Pressable onPress={onBody} accessibilityRole="button">
+        <Card style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <IconTile><Icon name="ruler" size={20} color={t.accent} /></IconTile>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontSize: 16, fontWeight: "800" }}>{tr("Yog' foizini o'lchash")}</Text>
+            <Muted style={{ fontSize: 13 }}>{tr("Santimetr lenta bilan 1 daqiqada. Vazndan ko'ra aniqroq ko'rsatkich.")}</Muted>
+          </View>
+          <Icon name="chevronR" color={t.faint} />
+        </Card>
+      </Pressable>
+    );
+  }
+  const bounds = FAT_CATEGORY_BOUNDS[p.sex];
+  const cat = fatCategory(p.sex, pct);
+  const [lo, hi] = p.sex === "male" ? [10, 20] : [18, 28];
+  const min = p.sex === "male" ? 3 : 10, max = p.sex === "male" ? 40 : 48;
+  const pos = Math.min(1, Math.max(0, (pct - min) / (max - min)));
+  const tone = pct < lo ? t.water : pct <= hi ? t.ok : cat === "average" ? t.fat : t.warn;
+  const fatKg = Math.round((p.weightKg * pct) / 10) / 10;
+  const last = state.measurements[state.measurements.length - 1];
+  const segColors = [t.water, t.ok, t.ok, t.fat, t.warn];
+  let prev = min;
+  return (
+    <Pressable onPress={onBody} accessibilityRole="button">
+      <Card style={{ gap: 12 }}>
+        <Row style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+          <View>
+            <Muted style={{ fontSize: 13, fontWeight: "700" }}>{tr("Yog' foizi")}</Muted>
+            <Text style={{ color: t.text, fontSize: 34, fontWeight: "800", letterSpacing: -1 }}>
+              {pct}
+              <Text style={{ fontSize: 18, color: t.muted }}>%</Text>
+            </Text>
+          </View>
+          <View style={{ alignItems: "flex-end", gap: 6 }}>
+            <View style={{ backgroundColor: tone + "22", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <Text style={{ color: tone, fontWeight: "800", fontSize: 12 }}>{tr(FAT_CATEGORY_LABELS[cat])}</Text>
+            </View>
+            <Muted style={{ fontSize: 12 }}>{tr("Sog'lom oraliq: {a}-{b}%", { a: lo, b: hi })}</Muted>
+          </View>
+        </Row>
+        <View>
+          <View style={{ flexDirection: "row", height: 8, borderRadius: 4, overflow: "hidden", gap: 2 }}>
+            {bounds.map(([c, ub], i) => {
+              const w = Math.min(ub, max) - prev;
+              prev = Math.min(ub, max);
+              return <View key={c} style={{ flex: Math.max(w, 0.1), backgroundColor: segColors[i], opacity: c === cat ? 1 : 0.35 }} />;
+            })}
+          </View>
+          <View style={{ position: "absolute", left: `${pos * 100}%`, top: -4, marginLeft: -8, width: 16, height: 16, borderRadius: 8, backgroundColor: t.card, borderWidth: 3, borderColor: t.text }} />
+        </View>
+        <Row style={{ justifyContent: "space-between" }}>
+          <Muted style={{ fontSize: 13 }}>
+            {tr("Yog' massasi: {f} kg · yog'siz massa: {l} kg", { f: fatKg, l: Math.round((p.weightKg - fatKg) * 10) / 10 })}
+          </Muted>
+        </Row>
+        <Row style={{ justifyContent: "space-between" }}>
+          <Muted style={{ fontSize: 12 }}>{last ? tr("Oxirgi o'lchov: {d}", { d: monthDay(Number(last.day.slice(8)), Number(last.day.slice(5, 7)), lang) }) : ""}</Muted>
+          <Text style={{ color: t.accent, fontWeight: "800", fontSize: 13 }}>{tr("Qayta o'lchash")} ›</Text>
+        </Row>
+      </Card>
+    </Pressable>
   );
 }

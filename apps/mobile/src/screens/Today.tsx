@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { formatUnit, getFood, monthDay, type Lang, type Tr } from "@ozginbol/core";
 import { Card, Icon, IconTile, MacroBar, Muted, Ring, Row, type IconName } from "../components/ui";
 import { MEALS, MEAL_SHARE, dayKey, shiftDay, streak, summarize, targetsOf, tips, type MealType } from "../diary";
-import { FastingCard, MenuCta, MicrosCard, ScoreCard, StepsCard } from "../components/TodayExtras";
+import { BodyFatCard, FastingCard, MenuCta, MicrosCard, ScoreCard, StepsCard } from "../components/TodayExtras";
 import { useDiary, useT } from "../store";
 import { useTheme } from "../theme";
 
@@ -15,7 +15,7 @@ function dayTitle(day: string, tr: Tr, lang: Lang): string {
   return monthDay(d, m, lang);
 }
 
-export default function Today({ day, setDay, onAdd, onMenu }: { day: string; setDay: (d: string) => void; onAdd: (meal: MealType) => void; onMenu: () => void }) {
+export default function Today({ day, setDay, onAdd, onMenu, onBody }: { day: string; setDay: (d: string) => void; onAdd: (meal: MealType) => void; onMenu: () => void; onBody: () => void }) {
   const t = useTheme();
   const { state, dispatch } = useDiary();
   const { tr, lang } = useT();
@@ -91,6 +91,8 @@ export default function Today({ day, setDay, onAdd, onMenu }: { day: string; set
           </Row>
         </Card>
       )}
+
+      {isToday && <BodyFatCard onBody={onBody} />}
 
       <ScoreCard day={day} isToday={isToday} />
 
