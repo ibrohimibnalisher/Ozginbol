@@ -13,7 +13,7 @@ const add = (s: string | undefined) => {
 const files = [
   "apps/mobile/src/App.tsx", "apps/mobile/src/diary.ts", "apps/mobile/src/reminders.ts",
   ...["AddFood", "Body", "Menu", "MyFoods", "Onboarding", "Photos", "ProfileScreen", "Progress", "Scanner", "Today", "Training"].map((f) => `apps/mobile/src/screens/${f}.tsx`),
-  ...["FoodInfo", "TodayExtras", "ProductForm", "QuickAdd"].map((f) => `apps/mobile/src/components/${f}.tsx`),
+  ...["FoodInfo", "TodayExtras", "ProductForm", "QuickAdd", "LabelScanner"].map((f) => `apps/mobile/src/components/${f}.tsx`),
   ...["BodyCalculator", "Chrome", "FoodSource", "FoodTable", "GoalCalculator", "Home", "MealCalculator", "MenuPlanner", "Micros", "MyFoods", "ThemeToggle"].map((f) => `apps/web/components/${f}.tsx`),
   "apps/bot/src/logic.ts", "apps/bot/src/format.ts", "apps/bot/src/bot.ts",
   "packages/core/src/sources.ts",
