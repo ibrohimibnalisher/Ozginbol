@@ -20,4 +20,5 @@ export * from "./achievements";
 export * from "./score";
 export * from "./library";
 export * from "./micros";
+export * from "./label";
 export * from "./i18n";

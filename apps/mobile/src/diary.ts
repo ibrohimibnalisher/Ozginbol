@@ -1,6 +1,6 @@
 import type { AdaptiveResult, Lang, DayScore, Food, HabitStats, Macros, ParsedItem, Profile, Targets, UnitKey } from "@ozginbol/core";
 import { translator, type Tr } from "@ozginbol/core";
-import { adaptiveTdee, caloriesBurned, computeTargets, dayScore, getFood } from "@ozginbol/core";
+import { adaptiveTdee, caloriesBurned, computeTargets, dayScore, getFood, scaleMacros } from "@ozginbol/core";
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
 
@@ -90,6 +90,8 @@ export interface DiaryState {
   settings: Settings;
   /** Progress photos, stored only on this phone. */
   photos: ProgressPhoto[];
+  /** Database foods the user keeps in "My products" next to their own. */
+  pinned: string[];
 }
 
 export const EMPTY: DiaryState = { version: 1, profile: null, entries: [], water: {}, weights: [], workouts: [],
@@ -99,6 +101,7 @@ export const EMPTY: DiaryState = { version: 1, profile: null, entries: [], water
   savedMeals: [],
   steps: {},
   photos: [],
+  pinned: [],
   settings: { lang: "uz", reminders: false, fastingHours: 16, stepGoal: 10000 },
 };
 
@@ -136,6 +139,7 @@ export type Action =
   | { type: "workout"; day: string; exerciseId: string; minutes: number }
   | { type: "removeWorkout"; id: string }
   | { type: "saveFood"; food: Food }
+  | { type: "pin"; id: string; on: boolean }
   | { type: "removeFood"; id: string }
   | { type: "measure"; m: BodyMeasurement }
   | { type: "fastStart"; at: number; hours: number }
@@ -153,7 +157,7 @@ export type Action =
 export function reducer(s: DiaryState, a: Action): DiaryState {
   switch (a.type) {
     case "load":
-      return { ...EMPTY, ...a.state, settings: { ...EMPTY.settings, ...(a.state.settings ?? {}) }, fasting: a.state.fasting ?? EMPTY.fasting, photos: a.state.photos ?? [] };
+      return { ...EMPTY, ...a.state, settings: { ...EMPTY.settings, ...(a.state.settings ?? {}) }, fasting: a.state.fasting ?? EMPTY.fasting, photos: a.state.photos ?? [], pinned: a.state.pinned ?? [] };
     case "setProfile": {
       const day = dayKey();
       const weights = s.weights.filter((w) => w.day !== day).concat({ day, kg: a.profile.weightKg }).sort((x, y) => x.day.localeCompare(y.day));
@@ -200,7 +204,9 @@ export function reducer(s: DiaryState, a: Action): DiaryState {
       return { ...s, customFoods: [...s.customFoods.filter((f) => f.id !== a.food.id && f.name.uz.toLowerCase() !== name), a.food] };
     }
     case "removeFood":
-      return { ...s, customFoods: s.customFoods.filter((f) => f.id !== a.id) };
+      return { ...s, customFoods: s.customFoods.filter((f) => f.id !== a.id), pinned: s.pinned.filter((x) => x !== a.id) };
+    case "pin":
+      return { ...s, pinned: a.on ? [...s.pinned.filter((x) => x !== a.id), a.id] : s.pinned.filter((x) => x !== a.id) };
     case "measure": {
       const measurements = s.measurements.filter((x) => x.day !== a.m.day).concat(a.m).sort((x, y) => x.day.localeCompare(y.day));
       const latest = measurements[measurements.length - 1]!.day === a.m.day;
@@ -399,4 +405,57 @@ export function photoPair(s: DiaryState, pose: Pose, beforeId?: string, afterId?
   const days = before && after ? Math.round((Date.parse(after.day) - Date.parse(before.day)) / 86400000) : 0;
   const kg = before?.weightKg !== undefined && after?.weightKg !== undefined ? Math.round((after.weightKg - before.weightKg) * 10) / 10 : null;
   return { before, after, days, kg };
+}
+
+
+export interface LibraryItem {
+  food: Food;
+  /** Grams the user logged last time, to start the next one from. */
+  lastGrams?: number;
+  lastAt?: number;
+  mine: boolean;
+}
+
+/**
+ * "My products": the user's own foods and pinned database foods, plus
+ * whatever they ate recently, most recent first.
+ */
+export function myLibrary(s: DiaryState, recentLimit = 12): LibraryItem[] {
+  const last = new Map<string, { g: number; at: number }>();
+  for (const e of s.entries) {
+    const cur = last.get(e.foodId);
+    if (!cur || e.at > cur.at) last.set(e.foodId, { g: e.grams, at: e.at });
+  }
+  const out = new Map<string, LibraryItem>();
+  const add = (food: Food | undefined, mine: boolean) => {
+    if (!food || out.has(food.id)) return;
+    const l = last.get(food.id);
+    out.set(food.id, { food, mine, lastGrams: l?.g, lastAt: l?.at });
+  };
+  for (const f of s.customFoods) add(f, true);
+  for (const id of s.pinned) add(getFood(id), true);
+  const recent = [...last.entries()].sort((a, b) => b[1].at - a[1].at).slice(0, recentLimit);
+  for (const [id] of recent) add(s.customFoods.find((f) => f.id === id) ?? getFood(id), false);
+  return [...out.values()].sort((a, b) => Number(b.mine) - Number(a.mine) || (b.lastAt ?? 0) - (a.lastAt ?? 0));
+}
+
+export function findByBarcode(s: DiaryState, code: string): Food | undefined {
+  const c = code.trim();
+  return s.customFoods.find((f) => f.barcode === c || f.id === `off:${c}`);
+}
+
+/** A diary item for a food at a given weight, as if the user had typed it. */
+export function itemFor(food: Food, grams: number): ParsedItem {
+  const g = Math.max(1, Math.round(grams));
+  const portion = food.portions.dona;
+  const byPiece = portion && Math.abs(g / portion - Math.round(g / portion)) < 0.01;
+  return {
+    input: `${g} g ${food.name.uz}`,
+    food,
+    quantity: byPiece ? Math.round(g / portion!) : g,
+    unit: byPiece ? "dona" : food.liquid ? "ml" : "g",
+    grams: g,
+    nutrition: scaleMacros(food.per100, g),
+    confidence: 1,
+  };
 }

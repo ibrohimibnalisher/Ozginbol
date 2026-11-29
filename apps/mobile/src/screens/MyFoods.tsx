@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import type { Food } from "@ozginbol/core";
-import { createCustomFood, createRecipeFood } from "@ozginbol/core";
+import { createRecipeFood } from "@ozginbol/core";
 import { lookupBarcode } from "../barcode";
+import { findByBarcode } from "../diary";
 import FoodInfo from "../components/FoodInfo";
+import ProductForm from "../components/ProductForm";
 import { Button, Card, Chip, H1, Input, Muted, Row } from "../components/ui";
 import { useDiary, useT } from "../store";
 import { useTheme } from "../theme";
@@ -18,8 +20,6 @@ export default function MyFoods({ onClose }: { onClose: () => void }) {
   const [mode, setMode] = useState<Mode>("product");
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [name, setName] = useState("");
-  const [per, setPer] = useState<"100" | "portion">("100");
-  const [v, setV] = useState({ kcal: "", protein: "", fat: "", carbs: "", portion: "" });
   const [ingredients, setIngredients] = useState("");
   const [yieldG, setYieldG] = useState("");
   const [servings, setServings] = useState("");
@@ -27,6 +27,7 @@ export default function MyFoods({ onClose }: { onClose: () => void }) {
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [pendingCode, setPendingCode] = useState<string | undefined>();
 
   const n = (s: string) => (s.trim() === "" ? NaN : parseFloat(s.replace(",", ".")));
   const save = (food: Food) => {
@@ -43,20 +44,6 @@ export default function MyFoods({ onClose }: { onClose: () => void }) {
     }
   })();
 
-  const addProduct = () => {
-    try {
-      const m = { kcal: n(v.kcal), protein: n(v.protein) || 0, fat: n(v.fat) || 0, carbs: n(v.carbs) || 0 };
-      if (!Number.isFinite(m.kcal)) throw new Error(tr("Kaloriyani kiriting"));
-      const portion = n(v.portion);
-      if (per === "portion" && !Number.isFinite(portion)) throw new Error(tr("1 dona og'irligini kiriting"));
-      save(createCustomFood({ name, ...(per === "100" ? { per100: m } : { perPortion: m }), portionGrams: Number.isFinite(portion) ? portion : undefined }));
-      setName("");
-      setV({ kcal: "", protein: "", fat: "", carbs: "", portion: "" });
-    } catch (e) {
-      setMsg({ text: tr((e as Error).message), ok: false });
-    }
-  };
-
   const addRecipe = () => {
     if (!recipePreview) return setMsg({ text: tr("Masalliqlarni yozing: 500 g un, 1 kg go'sht..."), ok: false });
     save(createRecipeFood({ name, ingredients, yieldG: n(yieldG) || undefined, servings: n(servings) || undefined }, state.customFoods).food);
@@ -72,9 +59,15 @@ export default function MyFoods({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setMsg(null);
     try {
+      const local = findByBarcode(state, c);
+      if (local) return setMsg({ text: tr("Bu mahsulot allaqachon saqlangan: {name}.", { name: local.name.uz }), ok: true });
       const food = await lookupBarcode(c);
       if (food) save(food);
-      else setMsg({ text: tr('Shtrix-kod {c} Open Food Facts bazasida topilmadi. "Mahsulot" bo\'limida yorliqdan qo\'shing.', { c }), ok: false });
+      else {
+        setPendingCode(c);
+        setMode("product");
+        setMsg({ text: tr("Bu shtrix-kod bazada yo'q. Yorliqni rasmga oling, bir marta saqlasangiz keyingi safar o'zi chiqadi."), ok: false });
+      }
     } catch {
       setMsg({ text: tr("Internet bilan bog'lanib bo'lmadi."), ok: false });
     } finally {
@@ -84,12 +77,6 @@ export default function MyFoods({ onClose }: { onClose: () => void }) {
 
   if (scanning) return <Scanner onCode={findCode} onCancel={() => setScanning(false)} />;
 
-  const field = (label: string, key: keyof typeof v, ph = "") => (
-    <View style={{ flex: 1, minWidth: 90 }}>
-      <Muted style={{ marginBottom: 4 }}>{tr(label)}</Muted>
-      <Input value={v[key]} onChangeText={(x) => setV({ ...v, [key]: x })} keyboardType="decimal-pad" placeholder={ph && tr(ph)} />
-    </View>
-  );
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 14 }} keyboardShouldPersistTaps="handled">
@@ -112,23 +99,7 @@ export default function MyFoods({ onClose }: { onClose: () => void }) {
         </Card>
       )}
 
-      {mode === "product" && (
-        <Card style={{ gap: 10 }}>
-          <Input value={name} onChangeText={setName} placeholder={tr("Nomi, masalan: Agusha tvorog")} />
-          <Row>
-            <Chip label={tr("100 g uchun")} active={per === "100"} onPress={() => setPer("100")} />
-            <Chip label={tr("1 dona uchun")} active={per === "portion"} onPress={() => setPer("portion")} />
-          </Row>
-          <Row style={{ gap: 8, flexWrap: "wrap" }}>
-            {field("Kkal", "kcal")}
-            {field("Oqsil, g", "protein")}
-            {field("Yog', g", "fat")}
-            {field("Uglevod, g", "carbs")}
-          </Row>
-          {field("1 dona og'irligi, g", "portion", per === "100" ? tr("ixtiyoriy") : tr("majburiy"))}
-          <Button title={tr("Saqlash")} onPress={addProduct} disabled={!name.trim()} />
-        </Card>
-      )}
+      {mode === "product" && <ProductForm key={pendingCode ?? "none"} barcode={pendingCode} onSaved={(food) => { save(food); setPendingCode(undefined); }} />}
 
       {mode === "recipe" && (
         <Card style={{ gap: 10 }}>

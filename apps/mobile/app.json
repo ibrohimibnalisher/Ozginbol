@@ -2,7 +2,7 @@
   "expo": {
     "name": "BeHealthy",
     "slug": "behealthy",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -20,7 +20,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0f2357"
       },
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "bundler": "metro",
@@ -30,7 +30,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Shtrix-kodni skanerlash va progress rasmlarini olish uchun kamera kerak.",
+          "cameraPermission": "Shtrix-kodni skanerlash, mahsulot yorlig'ini o'qish va progress rasmlarini olish uchun kamera kerak.",
           "recordAudioAndroid": false
         }
       ],
@@ -47,7 +47,8 @@
           "photosPermission": "Progress rasmlarini galereyadan tanlash uchun ruxsat kerak.",
           "cameraPermission": "Progress rasmlarini olish uchun kamera kerak."
         }
-      ]
+      ],
+      "./plugins/with-mlkit-ocr"
     ],
     "icon": "./assets/icon.png"
   }

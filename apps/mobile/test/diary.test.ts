@@ -192,3 +192,22 @@ describe("progress photos", () => {
     expect(s.settings.reminders).toBe(true);
   });
 });
+
+describe("my products library", () => {
+  it("lists own, pinned and recent foods with last grams, and finds barcodes", async () => {
+    const { EMPTY, reducer: reduce, myLibrary, findByBarcode, itemFor } = await import("../src/diary");
+    const { createCustomFood, getFood } = await import("@ozginbol/core");
+    let s = reduce(EMPTY, { type: "saveFood", food: { ...createCustomFood({ name: "Agusha tvorog", per100: { kcal: 100, protein: 9, fat: 3.5, carbs: 7 } }), id: "bc:4600", barcode: "4600" } });
+    s = reduce(s, { type: "pin", id: "olma", on: true });
+    const osh = getFood("osh")!;
+    s = reduce(s, { type: "addItems", day: "2026-11-29", meal: "lunch", items: [itemFor(osh, 280)] });
+    const lib = myLibrary(s);
+    expect(lib.find((l) => l.food.id === "osh")).toMatchObject({ lastGrams: 280, mine: false });
+    expect(lib[0]!.mine).toBe(true);
+    expect(lib.map((l) => l.food.id)).toEqual(expect.arrayContaining(["bc:4600", "olma", "osh"]));
+    expect(findByBarcode(s, "4600")?.name.uz).toBe("Agusha tvorog");
+    const it = itemFor(s.customFoods[0]!, 150);
+    expect(it.nutrition.kcal).toBe(150);
+    expect(it.nutrition.protein).toBe(13.5);
+  });
+});

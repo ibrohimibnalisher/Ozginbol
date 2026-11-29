@@ -96,6 +96,8 @@ export interface Food {
   recipe?: Recipe;
   /** Vitamins and minerals per 100 g, when known. */
   micros?: Micros;
+  /** EAN/UPC barcode of a packaged product, so the next scan finds it. */
+  barcode?: string;
   /** Grams of one default unit for small / medium / large pieces. */
   sizes?: Partial<Record<SizeKey, number>>;
 }
