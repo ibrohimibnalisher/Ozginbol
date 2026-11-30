@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { combineReadings, labelMacros, parseNutritionLabel, parseNutritionLines, type OcrLine } from "../src";
+import { combineReadings, countLabelNames, labelMacros, parseNutritionLabel, parseNutritionLines, type OcrLine } from "../src";
 
 describe("parseNutritionLabel", () => {
   it("reads a Russian label", () => {
@@ -174,5 +174,44 @@ describe("never swaps values between names", () => {
 
   it("puts fat back when the printed calories show it was swapped", () => {
     expect(parseNutritionLabel("Белки\nУглеводы\nЖиры\n71\n0,1\n15\n345 ккал")).toMatchObject(want);
+  });
+});
+
+describe("labels from Ibrohim's photos", () => {
+  it("Mentos: values before their names inside a paragraph", () => {
+    const mentos = [
+      "TARKIBI: SHIRINLASHTIRGICHLAR (E967, E420,",
+      "O'SIMLIK YOG'LARI, JILOLOVCHI (E903), ANTIOKSIDLOVCHI (E321), RANG",
+      "MAVJU. 100 G MAHSULOTNING OZUQAVIY QIYMATI (O'RTACHA",
+      "KO'RSATKICHLAR): 0 G OQSILLAR, 74 G UGLEVODLAR, 0,1 G YOG'LAR,",
+      "ENERGETIK QIYMATI (KALORIYALILIGI): 760 KJ (180 KKAL). 5 °C DAN",
+      "30 °C GACHA BO'LGAN HARORATDA, 60 % DAN ORTIQ BO'LMAGAN",
+      "NISBIY NAMLIK SHAROITIDA SAQLANSIN.",
+    ];
+    expect(parseNutritionLabel(mentos.join("\n"))).toMatchObject({ protein: 0, carbs: 74, fat: 0.1, kcal: 180 });
+    // The same paragraph broken in other places.
+    expect(parseNutritionLabel("KO'RSATKICHLAR): 0 G OQSILLAR, 74 G\nUGLEVODLAR, 0,1 G\nYOG'LAR, ENERGETIK QIYMATI: 760 KJ (180 KKAL)")).toMatchObject({ protein: 0, carbs: 74, fat: 0.1, kcal: 180 });
+    const L = (text: string, i: number): OcrLine => ({ text, x: 10, y: 100 + i * 40, w: 900, h: 30 });
+    expect(parseNutritionLines(mentos.map(L))).toMatchObject({ protein: 0, carbs: 74, fat: 0.1, kcal: 180 });
+  });
+
+  it("KitKat: bilingual Uzbek/Tajik table", () => {
+    const L = (text: string, x: number, y: number, w = 300): OcrLine => ({ text, x, y, w, h: 28 });
+    const names = [
+      L("OZUQAVIY QIYMATI/", 10, 40),
+      L("АРЗИШИ ҒИЗОӢ ДАР", 10, 70),
+      L("OQSILLAR/САФЕДАҲО (Г)", 10, 110),
+      L("YOG'LAR/РАВҒАНҲО (Г)", 10, 150),
+      L("UGLEVODLAR/", 10, 190),
+      L("КАРБОГИДРАТҲО (Г)", 10, 220),
+      L("ENERGETIK QIYMATI/", 10, 260),
+      L("АРЗИШИ ЭНЕРГЕТИКӢ (KJ/KKAL)", 10, 290),
+    ];
+    const values = [L("7,1", 400, 110, 50), L("26,2", 400, 150, 60), L("60,6", 400, 205, 60), L("2183/522", 400, 275, 120)];
+    expect(parseNutritionLines([...names, ...values])).toMatchObject({ protein: 7.1, fat: 26.2, carbs: 60.6 });
+    // Values cut off at the edge of the photo: nothing is invented, and the names are known.
+    expect(parseNutritionLines(names)?.protein).toBeUndefined();
+    expect(countLabelNames(names.map((l) => l.text).join("\n"))).toBe(3);
+    expect(parseNutritionLabel("OQSILLAR/САФЕДАҲО (Г)\nYOG'LAR/РАВҒАНҲО (Г)\nUGLEVODLAR/\nКАРБОГИДРАТҲО (Г)\n7,1\n26,2\n60,6")).toMatchObject({ protein: 7.1, fat: 26.2, carbs: 60.6 });
   });
 });

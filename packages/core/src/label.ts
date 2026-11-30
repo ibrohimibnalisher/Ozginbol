@@ -48,7 +48,7 @@ export interface OcrLine {
 const FOLD: Record<string, string> = {
   а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "j", з: "z", и: "i", й: "i", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p",
   р: "r", с: "s", т: "t", у: "u", ф: "f", х: "x", ц: "s", ч: "ch", ш: "sh", щ: "sh", ъ: "", ы: "i", ь: "", э: "e", ю: "yu", я: "ya",
-  ў: "o", қ: "q", ғ: "g", ҳ: "h", ë: "yo", "ı": "i",
+  ў: "o", қ: "q", ғ: "g", ҳ: "h", ӣ: "i", ӯ: "u", ҷ: "j", ë: "yo", "ı": "i",
 };
 
 function fold(s: string): string {
@@ -74,9 +74,9 @@ const WORDS: { kind: Kind; re: RegExp }[] = [
     kind: "skip",
     re: /(saturat|nasish|nasysh|toyingan|trans\b|transjir|sugar|sahar|saxar|shakar|fibre|fiber|kletch|shundan|of which|v t\.? ?ch|shu jumladan|jumladan|polyol|starch|krahmal|kraxmal|natri|sodium|salt\b|tuz\b|\bsol\b|zola|\bwater\b|\bsuv\b|vlaga|namlik)/g,
   },
-  { kind: "protein", re: /([b6][eo][lnu]k|belok|bilk|oqsil|oksil|ogsil|0qsil|protein|prote[il]n|eiwei|prot\b)/g },
-  { kind: "fat", re: /(jir|xir|xip|jip|\b[xkj][nuim][pr](?:bl|bi|b1|b|i|y)\b|xmp|kmp|mupb|yog(?!ur|a)|y0g|\bfat\b|fats|\blipid|\bfett)/g },
-  { kind: "carbs", re: /([uy][gr][ln]e[vb]|uglev|carbo|\bcarb|kohlenh|\bugl\b)/g },
+  { kind: "protein", re: /(safeda|[b6][eo][lnu]k|belok|bilk|oqsil|oksil|ogsil|0qsil|protein|prote[il]n|eiwei|prot\b)/g },
+  { kind: "fat", re: /(jir|xir|xip|jip|\b[xkj][nuim][pr](?:bl|bi|b1|b|i|y)\b|xmp|kmp|mupb|yog(?!ur|a|siz)|ravgan|y0g|\bfat\b|fats|\blipid|\bfett)/g },
+  { kind: "carbs", re: /(karbog|[uy][gr][ln]e[vb]|uglev|carbo|\bcarb|kohlenh|\bugl\b)/g },
   { kind: "energy", re: /(energ|kaloriya|kalori|calori|enerji)/g },
 ];
 
@@ -104,6 +104,11 @@ function wordsIn(line: string): Word[] {
   for (const w of found) {
     const prev = out[out.length - 1];
     if (prev && w.at < prev.end) continue;
+    // The same name twice in a row is one name in two languages ("OQSILLAR/САФЕДАҲО", "Белки / Protein").
+    if (prev && prev.kind === w.kind && w.at - prev.end <= 14 && !/\d/.test(line.slice(prev.end, w.at))) {
+      prev.end = w.end;
+      continue;
+    }
     if (prev && prev.kind === "skip" && w.at - prev.end <= 14 && !/\d/.test(line.slice(prev.end, w.at))) {
       prev.end = w.end;
       continue;
@@ -135,6 +140,51 @@ function valueFor(kind: Kind, nums: Num[]): Num | undefined {
   // "Жирность 3,2 %" / "Yog'liligi 2,5 %": fat per 100 g, printed as a percentage.
   if (kind === "fat") return nums.find(macroOk) ?? nums.find((n) => n.unit === "pct" && n.v < 100);
   return nums.find(macroOk);
+}
+
+/**
+ * Values of the names on one line. Labels print either "name value"
+ * ("белки 3,0 г", "Oqsil: 7 g") or "value name" ("0 G OQSILLAR, 74 G
+ * UGLEVODLAR, 0,1 G YOG'LARI"); the line's own pattern decides which.
+ */
+type Order = "name-value" | "value-name";
+
+function pairLine(t: string, ws: Word[], order: Order): (Num | undefined)[] {
+  if (order === "value-name") return valuesBefore(t, ws);
+  return ws.map((w, i) => valueFor(w.kind, numbersIn(t, w.end, ws[i + 1]?.at ?? t.length)));
+}
+
+/** For each name, the "12 g" printed right before it, if any. */
+function valuesBefore(t: string, ws: Word[]): (Num | undefined)[] {
+  return ws.map((w, i) => {
+    const from = ws[i - 1]?.end ?? 0;
+    const m = /(\d+(?:[.,]\d+)?)\s*(g|gr|r|ml|%)\s*$/.exec(t.slice(from, w.at));
+    const n = m ? numbersIn(t, from + m.index, w.at)[0] : undefined;
+    return n && valueFor(w.kind, [n]) ? n : undefined;
+  });
+}
+
+/**
+ * Whether the label prints "name value" ("белки 3,0 г", "Oqsil: 7 g") or
+ * "value name" ("0 G OQSILLAR, 74 G UGLEVODLAR, 0,1 G YOG'LAR"), judged on
+ * the whole text at once so a line break between a value and its name
+ * doesn't change the answer.
+ */
+function orderOf(text: string): Order {
+  const ws = wordsIn(text).filter((w) => w.kind !== "skip");
+  const before = valuesBefore(text, ws).filter(Boolean).length;
+  const after = ws.filter((w) => /^[a-z]*\s*(?:\(?\s*[gr]\s*\)?)?\s*(?:,\s*[gr]\b)?\s*[:\-–—=]?\s*\d/.test(text.slice(w.end))).length;
+  return before > after ? "value-name" : "name-value";
+}
+
+/** How many of the three names (protein, fat, carbs) appear in the text, outside the ingredients. */
+export function countLabelNames(raw: string): number {
+  const kinds = new Set<Kind>();
+  for (const row of fold(raw).split("\n")) {
+    if (isIngredients(row)) continue;
+    for (const w of wordsIn(row)) if (w.kind === "protein" || w.kind === "fat" || w.kind === "carbs") kinds.add(w.kind);
+  }
+  return kinds.size;
 }
 
 type Acc = { protein?: number; fat?: number; carbs?: number; energy?: Num; kcalUnit?: number; byOrder: boolean };
@@ -189,7 +239,7 @@ function settle(acc: Acc, waiting: Kind[], nums: Num[]) {
   waiting.forEach((k, i) => assign(acc, k, vals[i]!, true));
 }
 
-function readRows(rows: string[]): Acc {
+function readRows(rows: string[], order: Order): Acc {
   const acc: Acc = { byOrder: false };
   let waiting: Kind[] = [];
   let bare: Num[] = [];
@@ -213,14 +263,14 @@ function readRows(rows: string[]): Acc {
     }
     // A row with names. Each name takes the first fitting number before the next name.
     const lone: Kind[] = [];
+    const vals = pairLine(row, words, order);
     words.forEach((w, i) => {
-      const end = words[i + 1]?.at ?? row.length;
-      const v = valueFor(w.kind, numbersIn(row, w.end, end));
+      const v = vals[i];
       if (v) assign(acc, w.kind, v, false);
       else lone.push(w.kind);
     });
     if (bare.length || lone.length < words.length) flush();
-    waiting.push(...lone);
+    for (const k of lone) if (waiting[waiting.length - 1] !== k) waiting.push(k);
     idle = 0;
   }
   flush();
@@ -306,7 +356,23 @@ function checkWithKcal(r: LabelReading): LabelReading {
 export function parseNutritionLabel(raw: string): LabelReading | null {
   const text = fold(raw.replace(/\r/g, "\n"));
   const rows = text.split("\n").filter((r) => r.trim() !== "");
-  const r = finish(readRows(rows), text.replace(/\n/g, " "));
+  const joined = rows.map(clean).filter((r) => !isIngredients(r)).join(" ");
+  const order = orderOf(joined);
+  const acc = readRows(rows, order);
+  // A paragraph label can break a value from its name across lines
+  // ("... 74 G" / "UGLEVODLAR ..."): read it once more as one line.
+  if (order === "value-name") {
+    const jw = wordsIn(joined);
+    const jv = valuesBefore(joined, jw);
+    const taken = new Set([acc.protein, acc.fat, acc.carbs].filter((v) => v !== undefined));
+    jw.forEach((w, i) => {
+      const v = jv[i];
+      if (!v || (w.kind !== "protein" && w.kind !== "fat" && w.kind !== "carbs") || acc[w.kind] !== undefined || taken.has(v.v)) return;
+      acc[w.kind] = v.v;
+      taken.add(v.v);
+    });
+  }
+  const r = finish(acc, text.replace(/\n/g, " "));
   return r && checkWithKcal(r);
 }
 
@@ -323,7 +389,9 @@ export function parseNutritionLines(lines: OcrLine[]): LabelReading | null {
   const acc: Acc = { byOrder: false };
   const text: string[] = [];
 
-  // 1. Each OCR line on its own: names with their value right after them.
+  const order = orderOf(usable.map((l) => clean(fold(l.text))).filter((t) => !isIngredients(t)).join(" "));
+
+  // 1. Each OCR line on its own: names with their values.
   usable.forEach((l, li) => {
     const t = clean(fold(l.text));
     text.push(t);
@@ -336,12 +404,12 @@ export function parseNutritionLines(lines: OcrLine[]): LabelReading | null {
       return { n, x0: xAt(n.at), x1: xAt(n.at + m.length), cy: l.y + l.h / 2, h: l.h, line: li, used: false };
     });
     for (const x of ns) if (x.n.unit === "kcal" && x.n.v > 0 && x.n.v <= 900) acc.kcalUnit ??= x.n.v;
+    const vals = pairLine(t, ws, order);
     ws.forEach((w, i) => {
-      const end = ws[i + 1]?.at ?? t.length;
-      const mine = ns.filter((x) => !x.used && x.n.at >= w.end && x.n.at < end);
-      const v = valueFor(w.kind, mine.map((x) => x.n));
+      const v = vals[i];
       if (v) {
-        mine.find((x) => x.n === v)!.used = true;
+        const x = ns.find((y) => y.n.at === v.at);
+        if (x) x.used = true;
         assign(acc, w.kind, v, false);
       } else words.push({ kind: w.kind, x0: xAt(w.at), x1: xAt(w.end), cy: l.y + l.h / 2, h: l.h, line: li });
     });

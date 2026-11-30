@@ -27,6 +27,7 @@ export default function LabelScanner({ visible, onDone, onCancel }: { visible: b
   const [size, setSize] = useState<string | undefined>(undefined);
   const [seen, setSeen] = useState<LabelReading[]>([]);
   const [frames, setFrames] = useState(0);
+  const [namesOnly, setNamesOnly] = useState(0);
   const live = useRef(false);
 
   const best = combineReadings(seen, true);
@@ -37,6 +38,7 @@ export default function LabelScanner({ visible, onDone, onCancel }: { visible: b
       live.current = false;
       setSeen([]);
       setFrames(0);
+      setNamesOnly(0);
       setReady(false);
       return;
     }
@@ -53,10 +55,15 @@ export default function LabelScanner({ visible, onDone, onCancel }: { visible: b
         try {
           const pic = await cam.current?.takePictureAsync({ quality: 0.8, shutterSound: false, skipProcessing: false });
           if (!pic || !live.current) break;
-          const r = await readLabelImage(pic.uri).catch(() => null);
+          const got = await readLabelImage(pic.uri).catch(() => null);
           dropImage(pic.uri);
           n += 1;
           setFrames(n);
+          const r = got?.reading ?? null;
+          const values = r ? [r.protein, r.fat, r.carbs].filter((v) => v !== undefined).length : 0;
+          // Names in view without their numbers: the value column is out of the frame.
+          if (got && got.names >= 2 && values === 0) setNamesOnly((c) => c + 1);
+          else if (values > 0) setNamesOnly(0);
           if (r) {
             all.push(r);
             setSeen([...all]);
@@ -110,7 +117,7 @@ export default function LabelScanner({ visible, onDone, onCancel }: { visible: b
     </View>
   );
 
-  const kcal = best && best.protein !== undefined && best.fat !== undefined && best.carbs !== undefined ? Math.round(4 * best.protein + 9 * best.fat + 4 * best.carbs) : null;
+  const fromMacros = best && best.protein !== undefined && best.fat !== undefined && best.carbs !== undefined ? Math.round(4 * best.protein + 9 * best.fat + 4 * best.carbs) : null;
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={close} statusBarTranslucent>
@@ -144,8 +151,17 @@ export default function LabelScanner({ visible, onDone, onCancel }: { visible: b
                 {cell("Yog'", best?.fat, sure?.fat !== undefined, t.fat)}
                 {cell("Uglevod", best?.carbs, sure?.carbs !== undefined, t.carbs)}
               </View>
-              {kcal !== null && <Text style={{ color: "#8fb3ff", fontSize: 13.5, fontWeight: "700", textAlign: "center" }}>{tr("≈ {k} kkal (oqsil, yog', uglevoddan hisoblandi)", { k: kcal })}</Text>}
-              {frames >= GIVE_UP_FRAMES && !best && (
+              {best?.kcal !== undefined ? (
+                <Text style={{ color: "#8fb3ff", fontSize: 13.5, fontWeight: "700", textAlign: "center" }}>{tr("{k} kkal (yorliqda yozilgan)", { k: best.kcal })}</Text>
+              ) : fromMacros !== null ? (
+                <Text style={{ color: "#8fb3ff", fontSize: 13.5, fontWeight: "700", textAlign: "center" }}>{tr("≈ {k} kkal (oqsil, yog', uglevoddan hisoblandi)", { k: fromMacros })}</Text>
+              ) : null}
+              {namesOnly >= 3 && (
+                <Text style={{ color: "#ffd2b3", fontSize: 13, fontWeight: "600", textAlign: "center" }}>
+                  {tr("Nomlar ko'rinyapti, lekin raqamlar kadrga sig'madi. Telefonni biroz uzoqroq tuting, jadval to'liq ko'rinsin.")}
+                </Text>
+              )}
+              {frames >= GIVE_UP_FRAMES && !best && namesOnly < 3 && (
                 <Text style={{ color: "#ffd2b3", fontSize: 13, textAlign: "center" }}>{tr("Jadval topilmadi. Yaqinroq va yorug'roq joyda tuting yoki raqamlarni qo'lda yozing.")}</Text>
               )}
               <View style={{ flexDirection: "row", gap: 10 }}>

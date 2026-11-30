@@ -40,10 +40,10 @@ export default function ProductForm({ barcode, onSaved, autoPhoto }: { barcode?:
   const apply = (x: LabelReading) => {
     setReading(x);
     setPer(x.per);
-    // Calories come from protein, fat and carbs; the label's own number is only a cross-check.
-    const kcalOk = x.kcal !== undefined && (x.kcalFromMacros === undefined || Math.abs(x.kcal - x.kcalFromMacros) <= Math.max(15, x.kcal * 0.15));
+    // Calories printed on the label win (sugar-free sweets, fibre and alcohols
+    // don't follow 4/9/4); without them, kcal is worked out from the macros.
     setV((old) => ({
-      kcal: kcalOk && x.kcalFromMacros === undefined ? s1(x.kcal) : "",
+      kcal: s1(x.kcal),
       protein: s1(x.protein),
       fat: s1(x.fat),
       carbs: s1(x.carbs),
