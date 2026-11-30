@@ -117,3 +117,62 @@ describe("real label texts", () => {
     expect(parseNutritionLabel("Энергетическая ценность (калорийность) 100 г продукта: 255 ккал\nБелки, г 11.0 Жиры, г 1.3 Углеводы, г 49.5")).toMatchObject({ protein: 11, fat: 1.3, carbs: 49.5, kcal: 255 });
   });
 });
+
+// The product from Ibrohim's test: protein 71 g, carbs 15 g, fat 0.1 g.
+describe("never swaps values between names", () => {
+  const L = (text: string, x: number, y: number, w = 120, h = 30): OcrLine => ({ text, x, y, w, h });
+  const want = { protein: 71, fat: 0.1, carbs: 15 };
+
+  it("inline in every language and order", () => {
+    for (const t of [
+      "Пищевая ценность в 100 г: белки 71 г, углеводы 15 г, жиры 0,1 г. Энергетическая ценность 345 ккал",
+      "100 g mahsulotda: oqsillar 71 g, uglevodlar 15 g, yog'lar 0,1 g",
+      "Oqsil - 71 g; Yog' - 0,1 g; Uglevod - 15 g",
+      "Protein 71g Fat 0.1g Carbohydrate 15g",
+      "Оқсил 71 г, ёғ 0,1 г, углевод 15 г",
+    ])
+      expect(parseNutritionLabel(t), t).toMatchObject(want);
+  });
+
+  it("a vertical table: names on the left, values on the right", () => {
+    const lines = [L("Белки", 10, 100), L("Углеводы", 10, 140, 160), L("Жиры", 10, 180, 90), L("71 г", 300, 101, 60), L("15 г", 300, 141, 60), L("0,1 г", 300, 181, 70)];
+    expect(parseNutritionLines(lines)).toMatchObject(want);
+    // OCR returned the value column as one block before the names.
+    expect(parseNutritionLines([...lines.slice(3), ...lines.slice(0, 3)])).toMatchObject(want);
+  });
+
+  it("a vertical table where OCR could not read the fat name", () => {
+    const lines = [L("Белки", 10, 100), L("Xx#@", 10, 140), L("Углеводы", 10, 180, 160), L("71 г", 300, 101, 60), L("0,1 г", 300, 141, 70), L("15 г", 300, 181, 60)];
+    const r = parseNutritionLines(lines)!;
+    expect(r).toMatchObject({ protein: 71, carbs: 15 });
+    expect(r.fat).toBeUndefined();
+    // Text only: three values for two names, so nothing is guessed.
+    const t = parseNutritionLabel("Белки\nXx#@\nУглеводы\n71 г\n0,1 г\n15 г");
+    expect(t?.carbs).not.toBe(0.1);
+    expect(t?.fat).not.toBe(15);
+  });
+
+  it("names in one row, values under each name", () => {
+    const lines = [L("Oqsil", 20, 100, 90), L("Yog'", 160, 100, 70), L("Uglevod", 280, 100, 130), L("71", 40, 150, 40), L("0,1", 170, 150, 50), L("15", 310, 150, 40)];
+    expect(parseNutritionLines(lines)).toMatchObject(want);
+  });
+
+  it("names in one row, values under them, tilted photo", () => {
+    const lines = [L("Белки", 20, 100, 90), L("Жиры", 160, 112, 80), L("Углеводы", 280, 124, 150), L("71", 40, 150, 40), L("0,1", 175, 162, 50), L("15", 320, 174, 40)];
+    expect(parseNutritionLines(lines)).toMatchObject(want);
+  });
+
+  it("names and values read as Latin look-alikes", () => {
+    const lines = [L("6enkn", 10, 100), L("Knpbl", 10, 140), L("Yrnebogbl", 10, 180, 160), L("71 r", 300, 101, 60), L("0,1 r", 300, 141, 70), L("15 r", 300, 181, 60)];
+    expect(parseNutritionLines(lines)).toMatchObject(want);
+  });
+
+  it("per 100 g and per portion columns", () => {
+    const lines = [L("на 100 г", 250, 60, 100), L("в порции 30 г", 400, 60, 150), L("Белки", 10, 100), L("Жиры", 10, 140), L("Углеводы", 10, 180), L("71", 260, 100, 40), L("21,3", 420, 100, 50), L("0,1", 260, 140, 40), L("0,03", 420, 140, 50), L("15", 260, 180, 40), L("4,5", 420, 180, 40)];
+    expect(parseNutritionLines(lines)).toMatchObject(want);
+  });
+
+  it("puts fat back when the printed calories show it was swapped", () => {
+    expect(parseNutritionLabel("Белки\nУглеводы\nЖиры\n71\n0,1\n15\n345 ккал")).toMatchObject(want);
+  });
+});

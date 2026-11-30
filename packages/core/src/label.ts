@@ -75,7 +75,7 @@ const WORDS: { kind: Kind; re: RegExp }[] = [
     re: /(saturat|nasish|nasysh|toyingan|trans\b|transjir|sugar|sahar|saxar|shakar|fibre|fiber|kletch|shundan|of which|v t\.? ?ch|shu jumladan|jumladan|polyol|starch|krahmal|kraxmal|natri|sodium|salt\b|tuz\b|\bsol\b|zola|\bwater\b|\bsuv\b|vlaga|namlik)/g,
   },
   { kind: "protein", re: /([b6][eo][lnu]k|belok|bilk|oqsil|oksil|ogsil|0qsil|protein|prote[il]n|eiwei|prot\b)/g },
-  { kind: "fat", re: /(jir|xir|xip|jip|\b[xk]up[bi]|xmp|kmp|mupb|yog(?!ur|a)|y0g|\bfat\b|fats|\blipid|\bfett)/g },
+  { kind: "fat", re: /(jir|xir|xip|jip|\b[xkj][nuim][pr](?:bl|bi|b1|b|i|y)\b|xmp|kmp|mupb|yog(?!ur|a)|y0g|\bfat\b|fats|\blipid|\bfett)/g },
   { kind: "carbs", re: /([uy][gr][ln]e[vb]|uglev|carbo|\bcarb|kohlenh|\bugl\b)/g },
   { kind: "energy", re: /(energ|kaloriya|kalori|calori|enerji)/g },
 ];
@@ -151,45 +151,64 @@ function assign(acc: Acc, kind: Kind, n: Num, byOrder: boolean) {
   }
 }
 
+// Dates, times and long codes are never values.
+const clean = (row: string) => row.replace(/\d+[./-]\d+[./-]\d+/g, " ").replace(/\d+:\d+/g, " ").replace(/\d{5,}/g, " ");
+// The ingredients list mentions fat and sugar ("o'simlik yog'i, shakar, tuz") without values.
+const isIngredients = (row: string) => /(tarkib|sostav|ingredi|zutaten)/.test(row) || ((row.match(/,/g) ?? []).length >= 4 && !/\d/.test(row));
+// A row of other words ("Saqlash muddati 6 oy") is not a row of values.
+const isValueRow = (row: string) => row.replace(/(\d+(?:[.,]\d+)?)\s*(%|kkal|kcal|kdj|kj|mg|g\b|gr\b|r\b|ml\b)?/g, " ").replace(/[^a-z]/g, "").length <= 6;
+
+const fits = (kind: Kind, n: Num) =>
+  kind === "energy"
+    ? n.unit === "kcal" || n.unit === "kj" || (n.unit === "" && n.v > 0 && n.v <= 900)
+    : kind === "skip"
+      ? n.unit !== "pct" && n.unit !== "kcal" && n.unit !== "kj"
+      : macroOk(n) || (kind === "fat" && n.unit === "pct" && n.v < 100);
+
+/**
+ * Hands a run of bare values to the names waiting above them, in order, but
+ * only when the counts match. A mismatch means OCR lost a name or a value,
+ * or there is a second column, and guessing would put a number under the
+ * wrong name. (With line positions, parseNutritionLines handles those.)
+ */
+function settle(acc: Acc, waiting: Kind[], nums: Num[]) {
+  if (waiting.length === 0 || nums.length === 0) return;
+  const energyAt = waiting.indexOf("energy");
+  // Energy is told apart by its unit, or by being the one bare value of 100 and more.
+  const energy = nums.find((n) => n.unit === "kcal") ?? nums.find((n) => n.unit === "kj") ?? nums.find((n) => n.unit === "" && n.v >= 100 && n.v <= 900);
+  if (energyAt >= 0 && energy) {
+    assign(acc, "energy", energy, true);
+    waiting.splice(energyAt, 1);
+  }
+  if (waiting.length === 0) return;
+  const vals = nums.filter((n) => n !== energy && (n.unit === "" || n.unit === "g") && n.v < 100);
+  // Whether extra values are a second column or values of names OCR lost
+  // can't be told from text alone, so only an exact match is used.
+  if (vals.length !== waiting.length) return;
+  if (!waiting.every((k, i) => fits(k, vals[i]!))) return;
+  waiting.forEach((k, i) => assign(acc, k, vals[i]!, true));
+}
+
 function readRows(rows: string[]): Acc {
   const acc: Acc = { byOrder: false };
-  const waiting: Kind[] = [];
+  let waiting: Kind[] = [];
+  let bare: Num[] = [];
   let idle = 0;
+  const flush = () => {
+    settle(acc, waiting, bare);
+    waiting = [];
+    bare = [];
+  };
   for (const raw of rows) {
-    // Dates, times and long codes are never values.
-    const row = raw.replace(/\d+[./-]\d+[./-]\d+/g, " ").replace(/\d+:\d+/g, " ").replace(/\d{5,}/g, " ");
-    // The ingredients list mentions fat and sugar ("o'simlik yog'i, shakar, tuz") without values.
-    if (/(tarkib|sostav|ingredi|zutaten)/.test(row) || ((row.match(/,/g) ?? []).length >= 4 && !/\d/.test(row))) continue;
+    const row = clean(raw);
+    if (isIngredients(row)) continue;
     const words = wordsIn(row);
     for (const n of numbersIn(row, 0, row.length)) if (n.unit === "kcal" && n.v > 0 && n.v <= 900) acc.kcalUnit ??= n.v;
     if (words.length === 0) {
+      if (!isValueRow(row)) continue;
       // Names wait a few rows for their values, then give up.
-      if (waiting.length && ++idle > 8) waiting.length = 0;
-      // A row of bare numbers: hand them to the names waiting above. A row of
-      // other words ("Saqlash muddati 6 oy") is not a row of values.
-      const letters = row.replace(/(\d+(?:[.,]\d+)?)\s*(%|kkal|kcal|kdj|kj|mg|g\b|gr\b|r\b|ml\b)?/g, " ").replace(/[^a-z]/g, "");
-      if (letters.length > 6) continue;
-      for (const n of numbersIn(row, 0, row.length)) {
-        const head = waiting[0];
-        if (!head) break;
-        if (n.unit === "pct" || n.unit === "mg") continue;
-        if (head === "energy") {
-          if (n.unit === "kcal" || n.unit === "kj" || (n.unit === "" && n.v > 0 && n.v <= 900)) {
-            assign(acc, "energy", n, true);
-            waiting.shift();
-          }
-          continue;
-        }
-        if (n.unit === "kcal" || n.unit === "kj") {
-          // Energy printed among the values while energy's name was not read.
-          if (waiting.includes("energy")) waiting.splice(waiting.indexOf("energy"), 1);
-          continue;
-        }
-        if (head === "skip" ? n.v >= 0 : macroOk(n)) {
-          assign(acc, head, n, true);
-          waiting.shift();
-        }
-      }
+      if (waiting.length && ++idle > 8) flush();
+      if (waiting.length) bare.push(...numbersIn(row, 0, row.length));
       continue;
     }
     // A row with names. Each name takes the first fitting number before the next name.
@@ -200,13 +219,11 @@ function readRows(rows: string[]): Acc {
       if (v) assign(acc, w.kind, v, false);
       else lone.push(w.kind);
     });
-    // Names that got numbers on this row cancel older waiting names only when
-    // every name on the row was paired: then this is an inline table, and the
-    // older waiting names lost their numbers to OCR.
-    if (lone.length === 0) waiting.length = 0;
-    else waiting.push(...lone);
+    if (bare.length || lone.length < words.length) flush();
+    waiting.push(...lone);
     idle = 0;
   }
+  flush();
   return acc;
 }
 
@@ -265,11 +282,32 @@ function finish(acc: Acc, text: string): LabelReading | null {
   return out;
 }
 
+/**
+ * When the label's own calories disagree with 4·protein + 9·fat + 4·carbs but
+ * agree once fat trades places with protein or carbs, the values were read
+ * into the wrong names: put them back.
+ */
+function checkWithKcal(r: LabelReading): LabelReading {
+  const { protein: p, fat: f, carbs: c, kcal } = r;
+  if (p === undefined || f === undefined || c === undefined) return r;
+  const k = (a: number, b: number, d: number) => 4 * a + 9 * b + 4 * d;
+  let out = r;
+  if (kcal !== undefined) {
+    const tol = (x: number) => Math.abs(x - kcal) <= Math.max(10, kcal * 0.08);
+    if (!tol(k(p, f, c)) && Math.abs(k(p, f, c) - kcal) > Math.max(15, kcal * 0.15)) {
+      if (tol(k(f, p, c))) out = { ...r, protein: f, fat: p };
+      else if (tol(k(p, c, f))) out = { ...r, fat: c, carbs: f };
+    }
+  }
+  return { ...out, kcalFromMacros: Math.round(k(out.protein!, out.fat!, out.carbs!)) };
+}
+
 /** Reads a label from plain OCR text (lines separated by newlines). */
 export function parseNutritionLabel(raw: string): LabelReading | null {
   const text = fold(raw.replace(/\r/g, "\n"));
   const rows = text.split("\n").filter((r) => r.trim() !== "");
-  return finish(readRows(rows), text.replace(/\n/g, " "));
+  const r = finish(readRows(rows), text.replace(/\n/g, " "));
+  return r && checkWithKcal(r);
 }
 
 /**
@@ -278,18 +316,82 @@ export function parseNutritionLabel(raw: string): LabelReading | null {
  * on one row still meet.
  */
 export function parseNutritionLines(lines: OcrLine[]): LabelReading | null {
-  const rows = rowsFromLines(lines.map((l) => ({ ...l, text: fold(l.text) })));
-  const byRows = finish(readRows(rows), rows.join(" "));
-  // OCR's own line order, as a second opinion for tilted photos where rows don't line up.
-  const byText = parseNutritionLabel(lines.map((l) => l.text).join("\n"));
-  if (!byRows) return byText;
-  if (!byText) return byRows;
-  const merged: LabelReading = { ...byRows };
-  for (const k of ["protein", "fat", "carbs", "kcal"] as const) merged[k] ??= byText[k];
-  if (merged.protein !== undefined && merged.fat !== undefined && merged.carbs !== undefined) {
-    merged.kcalFromMacros = Math.round(4 * merged.protein + 9 * merged.fat + 4 * merged.carbs);
+  const usable = lines.filter((l) => l.text.trim() !== "" && l.w > 0 && l.h > 0);
+  type Tok = { x0: number; x1: number; cy: number; h: number; line: number };
+  const words: (Tok & { kind: Kind })[] = [];
+  const nums: (Tok & { n: Num; used: boolean })[] = [];
+  const acc: Acc = { byOrder: false };
+  const text: string[] = [];
+
+  // 1. Each OCR line on its own: names with their value right after them.
+  usable.forEach((l, li) => {
+    const t = clean(fold(l.text));
+    text.push(t);
+    if (isIngredients(t)) return;
+    const len = Math.max(t.length, 1);
+    const xAt = (i: number) => l.x + (l.w * i) / len;
+    const ws = wordsIn(t);
+    const ns = numbersIn(t, 0, t.length).map((n) => {
+      const m = /^\d+(?:[.,]\d+)?/.exec(t.slice(n.at))![0];
+      return { n, x0: xAt(n.at), x1: xAt(n.at + m.length), cy: l.y + l.h / 2, h: l.h, line: li, used: false };
+    });
+    for (const x of ns) if (x.n.unit === "kcal" && x.n.v > 0 && x.n.v <= 900) acc.kcalUnit ??= x.n.v;
+    ws.forEach((w, i) => {
+      const end = ws[i + 1]?.at ?? t.length;
+      const mine = ns.filter((x) => !x.used && x.n.at >= w.end && x.n.at < end);
+      const v = valueFor(w.kind, mine.map((x) => x.n));
+      if (v) {
+        mine.find((x) => x.n === v)!.used = true;
+        assign(acc, w.kind, v, false);
+      } else words.push({ kind: w.kind, x0: xAt(w.at), x1: xAt(w.end), cy: l.y + l.h / 2, h: l.h, line: li });
+    });
+    // Values on a line that also has names belong to those names; the rest are free.
+    if (ws.length === 0 && isValueRow(t)) nums.push(...ns);
+  });
+
+  // 2. Names left without a value: pair each with the nearest free value to
+  // its right on the same row, or right under it in the same column.
+  type Pair = { w: (typeof words)[number]; x: (typeof nums)[number]; d: number };
+  const pairs: Pair[] = [];
+  for (const w of words) {
+    for (const x of nums) {
+      if (!fits(w.kind, x.n)) continue;
+      const h = Math.max(w.h, x.h);
+      const dy = x.cy - w.cy;
+      if (Math.abs(dy) < h * 0.6 && x.x0 >= w.x1 - h * 0.5) pairs.push({ w, x, d: (x.x0 - w.x1) / h });
+      else if (dy > h * 0.5 && dy < h * 8 && x.x1 > w.x0 - h && x.x0 < w.x1 + h) {
+        const dx = Math.abs((x.x0 + x.x1) / 2 - (w.x0 + w.x1) / 2) / h;
+        pairs.push({ w, x, d: 3 + dy / h + dx });
+      }
+    }
   }
-  return merged;
+  pairs.sort((a, b) => a.d - b.d);
+  const done = new Set<object>();
+  for (const p of pairs) {
+    if (done.has(p.w) || p.x.used) continue;
+    done.add(p.w);
+    p.x.used = true;
+    assign(acc, p.w.kind, p.x.n, false);
+  }
+
+  const byGeometry = finish(acc, text.join(" "));
+  // OCR's own line order, as a second opinion for values the layout pass missed.
+  const byText = parseNutritionLabel(usable.map((l) => l.text).join("\n"));
+  if (!byGeometry) return byText;
+  if (!byText) return byGeometry;
+  const merged: LabelReading = { ...byGeometry };
+  const taken = new Set([merged.protein, merged.fat, merged.carbs].filter((v) => v !== undefined));
+  for (const k of ["protein", "fat", "carbs"] as const) {
+    const v = byText[k];
+    // Never reuse a value the layout pass already gave to another name.
+    if (merged[k] === undefined && v !== undefined && !taken.has(v)) {
+      merged[k] = v;
+      taken.add(v);
+      if (byText.guessed) merged.guessed = true;
+    }
+  }
+  merged.kcal ??= byText.kcal;
+  return checkWithKcal(merged);
 }
 
 /**
