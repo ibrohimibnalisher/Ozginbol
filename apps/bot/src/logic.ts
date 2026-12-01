@@ -16,7 +16,7 @@ export interface Reply {
   buttons?: { text: string; data: string }[][];
 }
 
-export const GOAL_LABELS: Record<Goal, string> = { cut: "sushka", lose: "ozish", maintain: "vaznni saqlash", gain: "massa nabor" };
+export const GOAL_LABELS: Record<Goal, string> = { cut: "sushka", lose: "ozish", maintain: "vaznni saqlash", gain: "massa nabor", recomp: "rekompozitsiya" };
 
 const ACTIVITY_BUTTONS = () => [
   [{ text: `🪑 ${L("Kam harakat (ofis)")}`, data: "act:sedentary" }],
@@ -29,6 +29,7 @@ const ACTIVITY_BUTTONS = () => [
 const GOAL_BUTTONS = () => [
   [{ text: `🔥 ${L("Sushka (quritish)")}`, data: "goal:cut" }, { text: `⬇️ ${L("Ozish")}`, data: "goal:lose" }],
   [{ text: `⚖️ ${L("Vaznni saqlash")}`, data: "goal:maintain" }, { text: `💪 ${L("Massa nabor")}`, data: "goal:gain" }],
+  [{ text: `🔁 ${L("Rekompozitsiya")}`, data: "goal:recomp" }],
 ];
 
 function rateButtons(goal: Goal) {
@@ -92,7 +93,7 @@ export function handleCallback(store: Store, user: User, data: string): Reply | 
   }
   if (kind === "goal" && value) {
     const goal = value as Goal;
-    if (goal === "maintain") {
+    if (goal === "maintain" || goal === "recomp") {
       store.updateUser(user.id, { goal, step: "done", rateKgPerWeek: null, targetWeightKg: null });
       return showTargets(store, user.id);
     }

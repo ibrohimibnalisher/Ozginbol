@@ -7,7 +7,7 @@ import { useT } from "./i18n";
 import { Dumbbell, Flame, Scale, TrendDown } from "./Icons";
 import { MacroBar, Ring } from "./Ring";
 
-const GOAL_ICON: Record<Goal, () => React.JSX.Element> = { cut: Flame, lose: TrendDown, maintain: Scale, gain: Dumbbell };
+const GOAL_ICON: Record<Goal, () => React.JSX.Element> = { cut: Flame, lose: TrendDown, maintain: Scale, gain: Dumbbell, recomp: Dumbbell };
 
 const ACTIVITY_LABELS: Record<Activity, string> = {
   sedentary: "Kam harakat (ofis, 5 ming qadamdan kam)",
@@ -21,6 +21,7 @@ const GOAL_HINT: Record<Goal, string> = {
   lose: "Oddiy ozish. Defitsit 25% dan oshmaydi.",
   maintain: "Vazn joyida qoladi.",
   gain: "Mushak massasi. Kichik ortiqcha kaloriya, ortiqcha yog'siz.",
+  recomp: "Sarf darajasida ovqatlanib, mashq bilan tana shaklini o'zgartirish.",
 };
 const BMI_LABELS: Record<Targets["bmiCategory"], string> = {
   underweight: "vazn kam",

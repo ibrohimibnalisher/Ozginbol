@@ -1,7 +1,10 @@
 export type Sex = "male" | "female";
 export type Activity = "sedentary" | "light" | "moderate" | "active" | "very_active";
-/** cut = sushka (fat loss while keeping muscle), gain = massa nabor. */
-export type Goal = "cut" | "lose" | "maintain" | "gain";
+/**
+ * cut = sushka (fat loss while keeping muscle), gain = massa nabor,
+ * recomp = eat at maintenance with high protein and reshape through training.
+ */
+export type Goal = "cut" | "lose" | "maintain" | "gain" | "recomp";
 
 export interface Profile {
   sex: Sex;
@@ -30,6 +33,7 @@ export const GOAL_INFO: Record<Goal, { label: string; defaultRate: number; rates
   lose: { label: "Ozish", defaultRate: 0.5, rates: [0.25, 0.5, 0.75, 1] },
   maintain: { label: "Vaznni saqlash", defaultRate: 0, rates: [0] },
   gain: { label: "Massa nabor", defaultRate: 0.25, rates: [0.1, 0.25, 0.5] },
+  recomp: { label: "Rekompozitsiya", defaultRate: 0, rates: [0] },
 };
 
 /** Macro rules per goal, in grams per kg of reference body weight. */
@@ -38,6 +42,7 @@ const MACRO_RULES: Record<Goal, { proteinPerKg: number; fatPerKg: number; minFat
   lose: { proteinPerKg: 1.8, fatPerKg: 0.9, minFatPct: 0.25 },
   maintain: { proteinPerKg: 1.6, fatPerKg: 1.0, minFatPct: 0.25 },
   gain: { proteinPerKg: 1.8, fatPerKg: 1.0, minFatPct: 0.25 },
+  recomp: { proteinPerKg: 2.0, fatPerKg: 0.9, minFatPct: 0.25 }, // maintenance calories, protein high enough to build while losing fat
 };
 
 const KCAL_PER_KG = 7700; // energy in 1 kg of body fat tissue
@@ -118,7 +123,7 @@ export function computeTargets(p: Profile): Targets {
   steps.push(`Sarf (TDEE): ${b} × ${factor} (faollik) = ${tdee} kkal`);
 
   const info = GOAL_INFO[p.goal];
-  const wantedRate = p.goal === "maintain" ? 0 : Math.max(0, p.rateKgPerWeek ?? info.defaultRate);
+  const wantedRate = p.goal === "maintain" || p.goal === "recomp" ? 0 : Math.max(0, p.rateKgPerWeek ?? info.defaultRate);
   let delta = 0;
   if (p.goal === "cut" || p.goal === "lose") {
     const wanted = (wantedRate * KCAL_PER_KG) / 7;
@@ -136,7 +141,9 @@ export function computeTargets(p: Profile): Targets {
   }
   const calories = round10(tdee + delta);
   const dailyDelta = calories - tdee;
-  if (p.goal !== "maintain") {
+  if (p.goal === "recomp") {
+    steps.push(`Rekompozitsiya: sarf darajasida ${calories} kkal, oqsil yuqori`);
+  } else if (p.goal !== "maintain") {
     steps.push(
       `${info.label}: haftasiga ${wantedRate} kg → kuniga ${dailyDelta > 0 ? "+" : ""}${dailyDelta} kkal (1 kg yog' ≈ 7700 kkal) → ${calories} kkal`,
     );

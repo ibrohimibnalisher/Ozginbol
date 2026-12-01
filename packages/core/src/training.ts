@@ -32,7 +32,7 @@ const GYM_PUSH = ["Shtanga bilan jim (bench press): 4 × 6-10", "Yelka jimi: 3 �
 const GYM_PULL = ["Turnik yoki yuqori blok: 4 × 6-10", "Shtanga eshkak: 3 × 8-10", "Yuz tortish (face pull): 3 × 15", "Biceps: 3 × 10-12"];
 const GYM_LEGS = ["O'tirib-turish shtanga bilan: 4 × 6-8", "Rumin tortishi: 3 × 8-10", "Oyoq pressi: 3 × 10-12", "Boldir: 4 × 15"];
 
-const PLANS: Record<Goal, TrainingPlan> = {
+const PLANS = {
   cut: {
     goal: "cut",
     title: "Sushka uchun reja (zal, haftasiga 4-5 kun)",
@@ -104,6 +104,24 @@ const PLANS: Record<Goal, TrainingPlan> = {
       "Mashg'ulotdan keyin osh, guruch yoki non bilan go'sht: yaxshi tiklanish.",
     ],
   },
+} as Record<Goal, TrainingPlan>;
+
+PLANS.recomp = {
+  goal: "recomp",
+  title: "Rekompozitsiya uchun reja (zal, haftasiga 4 kun)",
+  summary: "Kaloriya sarf darajasida qoladi: yog' asta kamayadi, mushak og'ir kuch mashqlari va yuqori oqsil hisobiga o'sadi.",
+  week: [
+    { day: "Dushanba", focus: "Itarish (ko'krak, yelka, triceps)", exercises: GYM_PUSH },
+    { day: "Seshanba", focus: "Tortish (orqa, biceps)", exercises: GYM_PULL },
+    { day: "Payshanba", focus: "Oyoqlar", exercises: GYM_LEGS },
+    { day: "Shanba", focus: "Butun tana + 20 daq kardio", exercises: [...FULL_BODY_A, "20 daqiqa tez yurish"] },
+  ],
+  rules: [
+    "Tarozi ko'p o'zgarmaydi: natijani bel aylanasi va kuchdan kuzating.",
+    "Oqsil 2 g/kg, har ovqatda 30-40 g.",
+    "Har hafta og'irlik yoki takrorlarni oshiring.",
+    "Kuniga 8-10 ming qadam va 7-9 soat uyqu.",
+  ],
 };
 
 export function trainingPlan(goal: Goal): TrainingPlan {

@@ -34,7 +34,8 @@ export function offToFood(code: string, p: OffProduct): Food | null {
       },
       `off:${code}`,
     );
-    return { ...food, barcode: code, ref: `Open Food Facts ochiq bazasi, shtrix-kod ${code} (yorliqdagi qiymat)`, source: "label" };
+    const brand = p.brands?.split(",")[0]?.trim();
+    return { ...food, barcode: code, ...(brand ? { brand } : {}), ref: `Open Food Facts ochiq bazasi, shtrix-kod ${code} (yorliqdagi qiymat)`, source: "label" };
   } catch {
     return null;
   }

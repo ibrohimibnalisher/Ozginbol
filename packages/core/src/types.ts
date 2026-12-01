@@ -98,6 +98,8 @@ export interface Food {
   micros?: Micros;
   /** EAN/UPC barcode of a packaged product, so the next scan finds it. */
   barcode?: string;
+  /** Maker of a packaged product, for grouping search results. */
+  brand?: string;
   /** Grams of one default unit for small / medium / large pieces. */
   sizes?: Partial<Record<SizeKey, number>>;
 }

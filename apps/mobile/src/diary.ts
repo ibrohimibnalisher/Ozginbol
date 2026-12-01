@@ -8,7 +8,7 @@ export const MEALS: { id: MealType; label: string; icon: string }[] = [
   { id: "breakfast", label: "Nonushta", icon: "☀️" },
   { id: "lunch", label: "Tushlik", icon: "🍲" },
   { id: "dinner", label: "Kechki ovqat", icon: "🌙" },
-  { id: "snack", label: "Gazak", icon: "🍎" },
+  { id: "snack", label: "Tamaddi", icon: "🍎" },
 ];
 
 export interface DiaryEntry extends Macros {
@@ -66,11 +66,46 @@ export interface ProgressPhoto {
   weightKg?: number;
 }
 
+/**
+ * Daily targets from a date on. A plan with `auto` goes back to the
+ * computed targets; otherwise the numbers are the user's (or trainer's).
+ */
+export interface TargetPlan {
+  from: string;
+  auto?: boolean;
+  calories: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+}
+
+/** Refeed days: on these weekdays (0 = Sunday) carbs go up by `carbs` g. */
+export interface Refeed {
+  weekdays: number[];
+  carbs: number;
+}
+
+export type StatCard = "kcal" | "weight" | "macros" | "meals" | "water" | "steps" | "streak" | "bodyfat" | "top";
+export const STAT_CARDS: StatCard[] = ["kcal", "weight", "macros", "meals", "water", "steps", "streak", "bodyfat", "top"];
+
 export interface Settings {
   lang: Lang;
   reminders: boolean;
   fastingHours: number;
   stepGoal: number;
+  theme: "dark" | "light" | "system";
+  showFiber: boolean;
+  showSodium: boolean;
+  /** Water as the inner ring on the diary. */
+  waterInRing: boolean;
+  /** Own water goal in ml; the computed one when unset. */
+  waterGoalMl?: number;
+  /** Meals shown in the diary, in order. */
+  meals: MealType[];
+  /** Statistics cards the user hid. */
+  hiddenStats: StatCard[];
+  plans: TargetPlan[];
+  refeed: Refeed | null;
 }
 
 export interface DiaryState {
@@ -102,7 +137,20 @@ export const EMPTY: DiaryState = { version: 1, profile: null, entries: [], water
   steps: {},
   photos: [],
   pinned: [],
-  settings: { lang: "uz", reminders: false, fastingHours: 16, stepGoal: 10000 },
+  settings: {
+    lang: "uz",
+    reminders: false,
+    fastingHours: 16,
+    stepGoal: 10000,
+    theme: "dark",
+    showFiber: false,
+    showSodium: false,
+    waterInRing: true,
+    meals: ["breakfast", "lunch", "dinner", "snack"],
+    hiddenStats: [],
+    plans: [],
+    refeed: null,
+  },
 };
 
 /** Local calendar day, YYYY-MM-DD. */
@@ -152,12 +200,13 @@ export type Action =
   | { type: "addPhoto"; photo: Omit<ProgressPhoto, "id"> }
   | { type: "removePhoto"; id: string }
   | { type: "removeMeasure"; day: string }
+  | { type: "plan"; plan: TargetPlan }
   | { type: "reset" };
 
 export function reducer(s: DiaryState, a: Action): DiaryState {
   switch (a.type) {
     case "load":
-      return { ...EMPTY, ...a.state, settings: { ...EMPTY.settings, ...(a.state.settings ?? {}) }, fasting: a.state.fasting ?? EMPTY.fasting, photos: a.state.photos ?? [], pinned: a.state.pinned ?? [] };
+      return { ...EMPTY, ...a.state, settings: { ...EMPTY.settings, ...(a.state.settings ?? {}), plans: a.state.settings?.plans ?? [], hiddenStats: a.state.settings?.hiddenStats ?? [], meals: a.state.settings?.meals ?? EMPTY.settings.meals }, fasting: a.state.fasting ?? EMPTY.fasting, photos: a.state.photos ?? [], pinned: a.state.pinned ?? [] };
     case "setProfile": {
       const day = dayKey();
       const weights = s.weights.filter((w) => w.day !== day).concat({ day, kg: a.profile.weightKg }).sort((x, y) => x.day.localeCompare(y.day));
@@ -242,6 +291,10 @@ export function reducer(s: DiaryState, a: Action): DiaryState {
       return { ...s, photos: [...s.photos, { ...a.photo, id: uid() }].sort((x, y) => x.day.localeCompare(y.day)) };
     case "removePhoto":
       return { ...s, photos: s.photos.filter((p) => p.id !== a.id) };
+    case "plan": {
+      const plans = s.settings.plans.filter((p) => p.from !== a.plan.from).concat(a.plan).sort((x, y) => x.from.localeCompare(y.from));
+      return { ...s, settings: { ...s.settings, plans } };
+    }
     case "reset":
       return EMPTY;
   }
@@ -261,14 +314,14 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 export function summarize(s: DiaryState, day: string): DaySummary {
   const entries = s.entries.filter((e) => e.day === day);
   const food = entries.reduce(
-    (a, e) => ({ kcal: a.kcal + e.kcal, protein: a.protein + e.protein, fat: a.fat + e.fat, carbs: a.carbs + e.carbs }),
-    { kcal: 0, protein: 0, fat: 0, carbs: 0 } as Macros,
+    (a, e) => ({ kcal: a.kcal + e.kcal, protein: a.protein + e.protein, fat: a.fat + e.fat, carbs: a.carbs + e.carbs, fiber: (a.fiber ?? 0) + (e.fiber ?? 0) }),
+    { kcal: 0, protein: 0, fat: 0, carbs: 0, fiber: 0 } as Macros,
   );
   const byMeal = { breakfast: [], lunch: [], dinner: [], snack: [] } as Record<MealType, DiaryEntry[]>;
   for (const e of entries) byMeal[e.meal].push(e);
   return {
     day,
-    food: { kcal: Math.round(food.kcal), protein: r1(food.protein), fat: r1(food.fat), carbs: r1(food.carbs) },
+    food: { kcal: Math.round(food.kcal), protein: r1(food.protein), fat: r1(food.fat), carbs: r1(food.carbs), fiber: r1(food.fiber ?? 0) },
     burned: s.workouts.filter((w) => w.day === day).reduce((a, w) => a + w.kcal, 0),
     waterMl: s.water[day] ?? 0,
     entries,
@@ -278,6 +331,50 @@ export function summarize(s: DiaryState, day: string): DaySummary {
 
 export function targetsOf(s: DiaryState): Targets | null {
   return s.profile ? computeTargets(s.profile) : null;
+}
+
+export interface DayTargets {
+  calories: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+  fiber: number;
+  waterMl: number;
+  /** Set by hand (pencil) rather than computed. */
+  manual: boolean;
+  refeed: boolean;
+}
+
+/** Weekday of a YYYY-MM-DD day, 0 = Sunday. */
+export function weekday(day: string): number {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  return new Date(y, m - 1, d).getDay();
+}
+
+/**
+ * Targets for one day: the plan in force on that day (manual numbers from a
+ * date on), else the computed targets; refeed days add carbs.
+ */
+export function targetsFor(s: DiaryState, day = dayKey()): DayTargets | null {
+  const base = targetsOf(s);
+  if (!base) return null;
+  let plan: TargetPlan | undefined;
+  for (const p of s.settings.plans ?? []) if (p.from <= day) plan = p;
+  const manual = !!plan && !plan.auto;
+  const t = manual ? plan! : base;
+  const rf = s.settings.refeed;
+  const refeed = !!rf && rf.carbs > 0 && rf.weekdays.includes(weekday(day));
+  const extra = refeed ? rf!.carbs : 0;
+  return {
+    calories: t.calories + extra * 4,
+    protein: t.protein,
+    fat: t.fat,
+    carbs: t.carbs + extra,
+    fiber: Math.round(((t.calories + extra * 4) / 1000) * 14),
+    waterMl: s.settings.waterGoalMl ?? base.waterMl,
+    manual,
+    refeed,
+  };
 }
 
 /** Foods the user logs most, newest first among ties: powers one-tap re-adding. */

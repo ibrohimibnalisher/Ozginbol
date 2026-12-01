@@ -12,8 +12,8 @@ const add = (s: string | undefined) => {
 // 1. Literal keys passed to tr()/L()/t(lang, ...)
 const files = [
   "apps/mobile/src/App.tsx", "apps/mobile/src/diary.ts", "apps/mobile/src/reminders.ts",
-  ...["AddFood", "Body", "Menu", "MyFoods", "Onboarding", "Photos", "ProfileScreen", "Progress", "Scanner", "Today", "Training"].map((f) => `apps/mobile/src/screens/${f}.tsx`),
-  ...["FoodInfo", "TodayExtras", "ProductForm", "QuickAdd", "LabelScanner"].map((f) => `apps/mobile/src/components/${f}.tsx`),
+  ...["AddSheet", "Diary", "DishSheet", "Menu", "MyFoods", "Photos", "ProductSheet", "Profile", "Scanner", "Settings", "Stats", "Training", "Wizard"].map((f) => `apps/mobile/src/screens/${f}.tsx`),
+  ...["FoodInfo", "TodayExtras", "ProductForm", "QuickAdd", "LabelScanner", "kit"].map((f) => `apps/mobile/src/components/${f}.tsx`),
   ...["BodyCalculator", "Chrome", "FoodSource", "FoodTable", "GoalCalculator", "Home", "MealCalculator", "MenuPlanner", "Micros", "MyFoods", "ThemeToggle"].map((f) => `apps/web/components/${f}.tsx`),
   "apps/bot/src/logic.ts", "apps/bot/src/format.ts", "apps/bot/src/bot.ts",
   "packages/core/src/sources.ts",
@@ -28,12 +28,13 @@ for (const f of files) {
 const blocks: [string, string, string][] = [
   ["apps/mobile/src/diary.ts", "export const MEALS", "];"],
   ["apps/mobile/src/App.tsx", "const TABS", "];"],
-  ["apps/mobile/src/screens/Onboarding.tsx", "export const ACTIVITY", "/** Profile form"],
+  ["apps/mobile/src/screens/Wizard.tsx", "export const GOALS", "/** Activity that fits"],
+  ["apps/mobile/src/screens/Diary.tsx", "const MEAL_TIP", "};"],
+  ["apps/mobile/src/screens/Stats.tsx", "const CARD_INFO", "};"],
+  ["apps/mobile/src/screens/ProductSheet.tsx", "const CATEGORIES", "];"],
+  ["apps/mobile/src/components/kit.tsx", "const WEEK =", "const key"],
   ["apps/mobile/src/screens/Photos.tsx", "const POSES", "];"],
-  ["apps/mobile/src/screens/Progress.tsx", "const WD", ";"],
-  ["apps/mobile/src/screens/ProfileScreen.tsx", "const BMI", ";"],
   ["apps/mobile/src/reminders.ts", "const DAILY", "];"],
-  ["apps/mobile/src/screens/AddFood.tsx", "const POPULAR", ";"],
   ["apps/web/components/GoalCalculator.tsx", "const ACTIVITY_LABELS", "const DEFAULT"],
   ["apps/web/components/FoodTable.tsx", "const SOURCE_BADGE", "};"],
   ["apps/web/components/MealCalculator.tsx", "const EXAMPLES", "];"],
@@ -66,7 +67,7 @@ for (const p of C.FASTING_PLANS) add(p.hint);
 for (const s of C.FASTING_STAGES) (add(s.title), add(s.text));
 add(C.FASTING_WARNING);
 for (const a of C.achievements({ streak: 0, bestStreak: 0, daysLogged: 0, entries: 0, waterGoalDays: 0, proteinGoalDays: 0, calorieGoalDays: 0, measurements: 0, weighIns: 0, weightChangeKg: 0, fastsCompleted: 0, workouts: 0, customFoods: 0 })) (add(a.title), add(a.text));
-for (const goal of ["cut", "lose", "maintain", "gain"] as const) {
+for (const goal of ["cut", "lose", "maintain", "gain", "recomp"] as const) {
   const p = C.trainingPlan(goal);
   add(p.title), add(p.summary), p.rules.forEach(add);
   for (const d of p.week) (add(d.day), add(d.focus), d.exercises.forEach(add));

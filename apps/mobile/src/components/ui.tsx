@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { radius, useTheme } from "../theme";
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle | ViewStyle[] }) {
@@ -12,8 +12,6 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
           backgroundColor: t.card,
           borderRadius: radius,
           padding: 18,
-          borderWidth: t.dark ? 1 : 0,
-          borderColor: t.border,
           shadowColor: "#050a19",
           shadowOpacity: t.dark ? 0 : 0.06,
           shadowRadius: 16,
@@ -62,7 +60,7 @@ export function Button({
   icon?: ReactNode;
 }) {
   const t = useTheme();
-  const bg = kind === "primary" ? t.accent : kind === "danger" ? t.warnSoft : t.card2;
+  const bg = kind === "primary" ? "transparent" : kind === "danger" ? t.warnSoft : t.card2;
   const fg = kind === "primary" ? t.accentInk : kind === "danger" ? t.warn : t.text;
   return (
     <Pressable
@@ -80,8 +78,10 @@ export function Button({
         justifyContent: "center",
         flexDirection: "row",
         gap: 8,
+        overflow: "hidden",
       })}
     >
+      {kind === "primary" && <Gradient />}
       {icon}
       <Text style={{ color: fg, fontWeight: "800", fontSize: 16 }}>{title}</Text>
     </Pressable>
@@ -281,6 +281,30 @@ export function IconTile({ children, bg, size = 40 }: { children: ReactNode; bg?
 }
 
 const ICONS = {
+  settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  book: "M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h11M9 8h5M9 11h5",
+  profile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 12.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6.5 18.5a6 6 0 0 1 11 0",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  chevronD: "M6 9l6 6 6-6",
+  sparkle: "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z",
+  download: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  sliders: "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4",
+  calendar: "M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4",
+  heart: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM7 12h3l1.5-2.5 2 4L15 12h2",
+  male: "M10 20a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM14.5 9.5L20 4M15 4h5v5",
+  female: "M12 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 14v7M9 18h6",
+  drops: "M8 4s4 4.4 4 7.5a4 4 0 0 1-8 0C4 8.4 8 4 8 4zM17 9s3 3.3 3 5.6a3 3 0 0 1-6 0C14 12.3 17 9 17 9z",
+  utensils: "M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 3.5-3 7h3v11",
+  leaf: "M5 19c0-8 5-13 15-14-1 10-6 15-14 15M5 19l7-7",
+  flask: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9z",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5v.01",
+  check: "M5 12l5 5L20 7",
+  minus: "M5 12h14",
+  pot: "M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10h20M9 6c0-1 1-1.5 1-2.5M14 6c0-1 1-1.5 1-2.5",
+  dumbbell: "M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12",
+  image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5a1 1 0 1 0 0-.01",
+  palette: "M12 3a9 9 0 0 0 0 18c1 0 1.5-.8 1.5-1.5 0-1-.7-1.4-.7-2.3 0-.9.7-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5zM7.5 11.5v.01M10 7.5v.01M15 7.5v.01",
   home: "M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   run: "M13 4a2 2 0 1 0 0-.01M7 21l3-6 3 2 2 4M10 15l1-5 4 2 3-1M8 9l3-1",
@@ -319,8 +343,196 @@ export type IconName = keyof typeof ICONS;
 export function Icon({ name, size = 22, color, stroke = 2 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
   const t = useTheme();
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path d={ICONS[name]} stroke={color ?? t.text} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
+    // The wrapping View keeps icons above an absolutely placed Gradient on web too.
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <Path d={ICONS[name]} stroke={color ?? t.text} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    </View>
+  );
+}
+
+
+/** The app's blue gradient, filling its parent (buttons, active tab, highlights). */
+export function Gradient({ from, to }: { from?: string; to?: string }) {
+  const t = useTheme();
+  return (
+    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100" pointerEvents="none">
+      <Defs>
+        <LinearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor={from ?? t.accent} />
+          <Stop offset="1" stopColor={to ?? t.accent2} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100" height="100" fill="url(#g)" />
     </Svg>
+  );
+}
+
+/** Small uppercase label above a group of rows or a card ("KUNDALIK", "KUNLIK ME'YOR"). */
+export function SectionLabel({ children, style, color }: { children: ReactNode; style?: TextStyle; color?: string }) {
+  const t = useTheme();
+  return <Text style={[{ color: color ?? t.faint, fontSize: 12, fontWeight: "700", letterSpacing: 1.4, textTransform: "uppercase" }, style]}>{children}</Text>;
+}
+
+/** Round icon button used in screen headers. */
+export function IconButton({ name, onPress, label, active, size = 44 }: { name: IconName; onPress: () => void; label: string; active?: boolean; size?: number }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        width: size,
+        height: size,
+        borderRadius: size * 0.32,
+        backgroundColor: active ? t.accentSoft : t.card,
+        borderWidth: active ? 1.5 : 0,
+        borderColor: t.accent,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Icon name={name} size={size * 0.45} color={active ? t.accentStrong : t.muted} />
+    </Pressable>
+  );
+}
+
+/** A settings-style row: icon, title, subtitle and something on the right. */
+export function ListRow({ icon, title, subtitle, right, onPress, last }: { icon?: IconName; title: string; subtitle?: string; right?: ReactNode; onPress?: () => void; last?: boolean }) {
+  const t = useTheme();
+  const body = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: last ? 0 : 1, borderBottomColor: t.border }}>
+      {icon && (
+        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: t.card2, alignItems: "center", justifyContent: "center" }}>
+          <Icon name={icon} size={20} color={t.muted} />
+        </View>
+      )}
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontSize: 16.5, fontWeight: "700" }}>{title}</Text>
+        {subtitle ? <Text style={{ color: t.muted, fontSize: 13.5, marginTop: 2, lineHeight: 19 }}>{subtitle}</Text> : null}
+      </View>
+      {right}
+    </View>
+  );
+  return onPress ? (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+      {body}
+    </Pressable>
+  ) : (
+    body
+  );
+}
+
+/** Rounded group of ListRows. */
+export function Group({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  return <View style={{ backgroundColor: t.card, borderRadius: 20, overflow: "hidden" }}>{children}</View>;
+}
+
+/** Dashed outline button ("O'z mahsulotim", "O'z taomim"). */
+export function DashedButton({ icon, title, color, onPress }: { icon: IconName; title: string; color: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        paddingVertical: 14,
+        paddingHorizontal: 14,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        borderStyle: "dashed",
+        borderColor: color,
+        backgroundColor: color + "14",
+        opacity: pressed ? 0.75 : 1,
+      })}
+    >
+      <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: color, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={icon} size={16} color={color} />
+      </View>
+      <Text style={{ color, fontSize: 15.5, fontWeight: "700" }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+/** Pill tabs on a dark track (7 kun · 30 kun · 90 kun · Haftalik). */
+export function PillTabs<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: "row", backgroundColor: t.card, borderRadius: 18, padding: 5, gap: 4, flex: 1 }}>
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <Pressable
+            key={o.id}
+            onPress={() => onChange(o.id)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            style={{ flex: 1, height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center", overflow: "hidden" }}
+          >
+            {on && <Gradient />}
+            <Text style={{ color: on ? "#fff" : t.text, fontWeight: on ? "800" : "600", fontSize: 15 }}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Big choice card (Erkak / Ayol, goal, activity) with an optional badge. */
+export function ChoiceCard({ title, subtitle, icon, active, badge, onPress }: { title: string; subtitle?: string; icon?: IconName; active: boolean; badge?: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: active }}
+      style={({ pressed }) => ({
+        flex: 1,
+        minHeight: icon ? 96 : 84,
+        borderRadius: 18,
+        padding: 14,
+        backgroundColor: active ? t.accentSoft : t.card2,
+        borderWidth: 1.5,
+        borderColor: active ? t.accent : t.border,
+        alignItems: icon ? "center" : "flex-start",
+        justifyContent: "center",
+        gap: 6,
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      {icon && <Icon name={icon} size={26} color={active ? t.accentStrong : t.text} />}
+      <Text style={{ color: active ? t.accentStrong : t.text, fontSize: 16, fontWeight: "700" }}>{title}</Text>
+      {subtitle ? <Text style={{ color: t.muted, fontSize: 13, lineHeight: 18 }}>{subtitle}</Text> : null}
+      {badge ? (
+        <View style={{ backgroundColor: t.accent, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+          <Text style={{ color: "#fff", fontSize: 10.5, fontWeight: "800", letterSpacing: 0.8 }}>{badge}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** Input with a unit on the right ("83 sm", "100 g"). */
+export function UnitInput({ value, onChangeText, unit, placeholder, accessibilityLabel }: { value: string; onChangeText: (v: string) => void; unit: string; placeholder?: string; accessibilityLabel?: string }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: t.card2, borderRadius: 16, paddingHorizontal: 16, minHeight: 56 }}>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        keyboardType="decimal-pad"
+        placeholder={placeholder}
+        placeholderTextColor={t.faint}
+        accessibilityLabel={accessibilityLabel}
+        style={{ flex: 1, color: t.text, fontSize: 18, fontWeight: "700", paddingVertical: 12 }}
+      />
+      <Text style={{ color: t.faint, fontSize: 14 }}>{unit}</Text>
+    </View>
   );
 }
