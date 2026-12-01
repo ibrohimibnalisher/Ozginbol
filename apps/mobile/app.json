@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "BeHealthy",
+    "slug": "behealthy",
+    "version": "0.7.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "uz.behealthy.app"
+    },
+    "android": {
+      "package": "uz.behealthy.app",
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "android.permission.ACTIVITY_RECOGNITION"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0f2357"
+      },
+      "versionCode": 7
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Shtrix-kodni skanerlash, mahsulot yorlig'ini o'qish va progress rasmlarini olish uchun kamera kerak.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Qadamlaringizni hisoblash uchun harakat ma'lumoti kerak."
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Progress rasmlarini galereyadan tanlash uchun ruxsat kerak.",
+          "cameraPermission": "Progress rasmlarini olish uchun kamera kerak."
+        }
+      ],
+      "./plugins/with-mlkit-ocr"
+    ],
+    "icon": "./assets/icon.png"
+  }
+}
