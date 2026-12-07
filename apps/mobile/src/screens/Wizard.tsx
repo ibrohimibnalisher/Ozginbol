@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import type { Activity, Goal, Profile, Sex } from "@ozginbol/core";
 import { FAT_CATEGORY_LABELS, GOAL_INFO, LANGS, bodyComposition, computeTargets, measurementError } from "@ozginbol/core";
@@ -128,7 +129,8 @@ const TOTAL = 9;
  * tape measurements, goal, steps, activity, and a summary. Used on first
  * launch and from Profile to recalculate.
  */
-export default function Wizard({ initial, onDone, onCancel }: { initial?: Profile | null; onDone: (p: Profile, tape?: Tape) => void; onCancel?: () => void }) {
+export default function Wizard({ initial, onDone, onCancel, sheet }: { initial?: Profile | null; onDone: (p: Profile, tape?: Tape) => void; onCancel?: () => void; /** Open as a bottom popup over the current screen. */ sheet?: boolean }) {
+  const insets = useSafeAreaInsets();
   const t = useTheme();
   const { state, dispatch } = useDiary();
   const { tr, lang } = useT();
@@ -189,16 +191,21 @@ export default function Wizard({ initial, onDone, onCancel }: { initial?: Profil
     </View>
   );
 
-  return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
+  const content = (
+    <>
+      {sheet && (
+        <View style={{ alignItems: "center", paddingTop: 10 }}>
+          <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: t.card3 }} />
+        </View>
+      )}
       <View style={{ paddingHorizontal: 20, paddingTop: 14, gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <Text style={{ color: t.muted, fontWeight: "800" }}>
             {step}/{TOTAL}
           </Text>
           {onCancel && (
-            <Pressable onPress={onCancel} hitSlop={10} accessibilityLabel={tr("Yopish")}>
-              <Icon name="close" size={22} color={t.muted} />
+            <Pressable onPress={onCancel} hitSlop={10} accessibilityLabel={tr("Yopish")} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>
+              <Icon name="close" size={18} color={t.muted} />
             </Pressable>
           )}
         </View>
@@ -211,7 +218,7 @@ export default function Wizard({ initial, onDone, onCancel }: { initial?: Profil
         </View>
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={sheet ? { flexGrow: 0 } : { flex: 1 }} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
         {step === 1 && (
           <>
             {!initial && (
@@ -251,8 +258,9 @@ export default function Wizard({ initial, onDone, onCancel }: { initial?: Profil
         {step === 6 && (
           <>
             {title(tr("Maqsadingiz"))}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             {GOALS.map((g) => (
-              <View key={g.id} style={{ flexDirection: "row" }}>
+              <View key={g.id} style={{ width: "48%", flexGrow: 1, flexDirection: "row" }}>
                 <ChoiceCard
                   title={tr(g.label)}
                   subtitle={tr(g.hint)}
@@ -264,6 +272,7 @@ export default function Wizard({ initial, onDone, onCancel }: { initial?: Profil
                 />
               </View>
             ))}
+            </View>
             {!fixedRate && (
               <View style={{ gap: 8 }}>
                 <Text style={{ color: t.muted, fontWeight: "700" }}>{tr("Haftasiga")}</Text>
@@ -295,11 +304,13 @@ export default function Wizard({ initial, onDone, onCancel }: { initial?: Profil
         {step === 8 && (
           <>
             {title(tr("Faolligingiz"), tr("Qadamlaringizga qarab tavsiya qildik, mashg'ulotlarni ham hisobga oling."))}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             {ACTIVITIES.map((a) => (
-              <View key={a.id} style={{ flexDirection: "row" }}>
+              <View key={a.id} style={{ width: "48%", flexGrow: 1, flexDirection: "row" }}>
                 <ChoiceCard title={tr(a.label)} subtitle={tr(a.hint)} active={activity === a.id} badge={a.id === recommended ? tr("TAVSIYA") : undefined} onPress={() => setActivity(a.id)} />
               </View>
             ))}
+            </View>
           </>
         )}
         {step === 9 && (
@@ -343,17 +354,28 @@ export default function Wizard({ initial, onDone, onCancel }: { initial?: Profil
         )}
       </ScrollView>
 
-      <View style={{ flexDirection: "row", gap: 10, padding: 16 }}>
+      <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: sheet ? Math.max(insets.bottom, 12) : 16 }}>
         {(step > 1 || onCancel) && (
-          <Pressable onPress={back} style={{ flex: 1, height: 56, borderRadius: 18, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: t.text, fontWeight: "700", fontSize: 16 }}>{tr("Orqaga")}</Text>
+          <Pressable onPress={back} style={({ pressed }) => ({ flex: 1, height: 54, borderRadius: 16, backgroundColor: t.card2, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+            <Icon name="chevronL" size={18} color={t.text} />
+            <Text style={{ color: t.text, fontWeight: "700", fontSize: 16 }}>{step > 1 ? tr("Orqaga") : tr("Bekor qilish")}</Text>
           </Pressable>
         )}
-        <Pressable onPress={next} style={{ flex: 1.6, height: 56, borderRadius: 18, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
-          <Gradient />
+        <Pressable onPress={next} style={({ pressed }) => ({ flex: 1.6, height: 54, borderRadius: 16, backgroundColor: t.accent, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text style={{ color: "#fff", fontWeight: "800", fontSize: 16 }}>{step === TOTAL ? tr("Saqlash") : step === 5 && !comp ? tr("O'tkazib yuborish") : tr("Davom etish")}</Text>
+          {step < TOTAL && <Icon name="chevronR" size={18} color="#fff" />}
         </Pressable>
       </View>
-    </View>
+    </>
+  );
+
+  if (!sheet) return <View style={{ flex: 1, backgroundColor: t.bg }}>{content}</View>;
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={() => onCancel?.()} statusBarTranslucent>
+      <View style={{ flex: 1, justifyContent: "flex-end" }}>
+        <Pressable style={{ ...StyleSheet.absoluteFillObject, backgroundColor: t.overlay }} onPress={onCancel} accessibilityLabel={tr("Yopish")} />
+        <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: "92%" }}>{content}</View>
+      </View>
+    </Modal>
   );
 }

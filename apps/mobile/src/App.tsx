@@ -59,17 +59,6 @@ function Shell() {
     if (state.settings.plans.length) dispatch({ type: "plan", plan: { from: dayKey(), auto: true, calories: 0, protein: 0, fat: 0, carbs: 0 } });
   };
   if (!state.profile) return <Wizard onDone={saveProfile} />;
-  if (overlay === "wizard")
-    return (
-      <Wizard
-        initial={state.profile}
-        onCancel={() => setOverlay(null)}
-        onDone={(p, tape) => {
-          saveProfile(p, tape);
-          setOverlay(null);
-        }}
-      />
-    );
 
   const close = () => setOverlay(null);
   let body: ReactNode;
@@ -79,7 +68,7 @@ function Shell() {
   else if (overlay === "photos") body = <Photos onClose={close} />;
   else if (overlay === "menu") body = <Menu day={day} onClose={close} />;
   else if (tab === "settings") body = <Settings />;
-  else if (tab === "profile")
+  else if (tab === "profile" || overlay === "wizard")
     body = (
       <Profile
         onWizard={() => setOverlay("wizard")}
@@ -95,7 +84,7 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <View style={{ flex: 1 }}>{body}</View>
-      {!overlay && (
+      {(!overlay || overlay === "wizard") && (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: Math.max(insets.bottom, 10) + 6, alignItems: "center" }}>
           <View
             style={{
@@ -134,6 +123,17 @@ function Shell() {
         </View>
       )}
       <AddSheet day={day} meal={adding} onClose={() => setAdding(null)} />
+      {overlay === "wizard" && (
+        <Wizard
+          sheet
+          initial={state.profile}
+          onCancel={() => setOverlay(null)}
+          onDone={(p, tape) => {
+            saveProfile(p, tape);
+            setOverlay(null);
+          }}
+        />
+      )}
     </View>
   );
 }

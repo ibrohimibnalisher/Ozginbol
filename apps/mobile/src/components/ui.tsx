@@ -60,7 +60,7 @@ export function Button({
   icon?: ReactNode;
 }) {
   const t = useTheme();
-  const bg = kind === "primary" ? "transparent" : kind === "danger" ? t.warnSoft : t.card2;
+  const bg = kind === "primary" ? t.accent : kind === "danger" ? t.warnSoft : t.card2;
   const fg = kind === "primary" ? t.accentInk : kind === "danger" ? t.warn : t.text;
   return (
     <Pressable
@@ -68,8 +68,8 @@ export function Button({
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => ({
-        backgroundColor: bg,
-        opacity: disabled ? 0.45 : 1,
+        backgroundColor: disabled && kind === "primary" ? t.card3 : bg,
+        opacity: disabled && kind !== "primary" ? 0.45 : 1,
         transform: [{ scale: pressed ? 0.98 : 1 }],
         borderRadius: 14,
         minHeight: 52,
@@ -81,9 +81,8 @@ export function Button({
         overflow: "hidden",
       })}
     >
-      {kind === "primary" && <Gradient />}
       {icon}
-      <Text style={{ color: fg, fontWeight: "800", fontSize: 16 }}>{title}</Text>
+      <Text style={{ color: disabled && kind === "primary" ? t.faint : fg, fontWeight: "800", fontSize: 15.5, textAlign: "center", flexShrink: 1 }}>{title}</Text>
     </Pressable>
   );
 }
@@ -130,14 +129,16 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
               borderRadius: 11,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: on ? t.card : "transparent",
+              backgroundColor: on ? t.accent : "transparent",
               shadowColor: "#000",
               shadowOpacity: on && !t.dark ? 0.08 : 0,
               shadowRadius: 4,
               shadowOffset: { width: 0, height: 1 },
             }}
           >
-            <Text style={{ color: on ? t.text : t.muted, fontWeight: "800", fontSize: 14 }}>{o.label}</Text>
+            <Text style={{ color: on ? "#fff" : t.muted, fontWeight: "800", fontSize: 14 }} numberOfLines={1}>
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -354,19 +355,13 @@ export function Icon({ name, size = 22, color, stroke = 2 }: { name: IconName; s
 
 
 /** The app's blue gradient, filling its parent (buttons, active tab, highlights). */
-export function Gradient({ from, to }: { from?: string; to?: string }) {
+/**
+ * Fill for primary buttons and active pills. A plain colour: SVG gradients
+ * under text rendered unevenly on some Android phones.
+ */
+export function Gradient({ from }: { from?: string; to?: string }) {
   const t = useTheme();
-  return (
-    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100" pointerEvents="none">
-      <Defs>
-        <LinearGradient id="g" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor={from ?? t.accent} />
-          <Stop offset="1" stopColor={to ?? t.accent2} />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100" height="100" fill="url(#g)" />
-    </Svg>
-  );
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: from ?? t.accent }]} />;
 }
 
 /** Small uppercase label above a group of rows or a card ("KUNDALIK", "KUNLIK ME'YOR"). */
@@ -441,9 +436,10 @@ export function DashedButton({ icon, title, color, onPress }: { icon: IconName; 
         flex: 1,
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
-        paddingVertical: 14,
-        paddingHorizontal: 14,
+        justifyContent: "center",
+        gap: 8,
+        height: 54,
+        paddingHorizontal: 10,
         borderRadius: 16,
         borderWidth: 1.5,
         borderStyle: "dashed",
@@ -452,10 +448,12 @@ export function DashedButton({ icon, title, color, onPress }: { icon: IconName; 
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: color, alignItems: "center", justifyContent: "center" }}>
-        <Icon name={icon} size={16} color={color} />
+      <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: color, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={icon} size={14} color={color} />
       </View>
-      <Text style={{ color, fontSize: 15.5, fontWeight: "700" }}>{title}</Text>
+      <Text style={{ color, fontSize: 14.5, fontWeight: "700", flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit>
+        {title}
+      </Text>
     </Pressable>
   );
 }

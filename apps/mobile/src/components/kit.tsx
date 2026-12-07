@@ -71,16 +71,17 @@ export function FooterButtons({ cancel, ok, onCancel, onOk, disabled }: { cancel
   const t = useTheme();
   return (
     <>
-      <Pressable onPress={onCancel} style={{ flex: 1, height: 56, borderRadius: 18, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>
+      <Pressable onPress={onCancel} style={({ pressed }) => ({ flex: 1, height: 54, borderRadius: 16, backgroundColor: t.card2, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
         <Text style={{ color: t.text, fontWeight: "700", fontSize: 16 }}>{cancel}</Text>
       </Pressable>
       <Pressable
         onPress={onOk}
         disabled={disabled}
-        style={{ flex: 1.4, height: 56, borderRadius: 18, alignItems: "center", justifyContent: "center", overflow: "hidden", opacity: disabled ? 0.45 : 1 }}
+        style={({ pressed }) => ({ flex: 1.4, height: 54, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: disabled ? t.card3 : t.accent, opacity: pressed ? 0.8 : 1 })}
       >
-        <Gradient />
-        <Text style={{ color: "#fff", fontWeight: "800", fontSize: 16 }}>{ok}</Text>
+        <Text style={{ color: disabled ? t.faint : "#fff", fontWeight: "800", fontSize: 16 }} numberOfLines={1}>
+          {ok}
+        </Text>
       </Pressable>
     </>
   );
