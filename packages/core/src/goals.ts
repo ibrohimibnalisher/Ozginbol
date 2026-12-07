@@ -79,7 +79,8 @@ export function bmr(p: Pick<Profile, "sex" | "age" | "heightCm" | "weightKg">): 
 
 /** Katch-McArdle, uses lean body mass. */
 export function bmrKatch(weightKg: number, bodyFatPct: number): number {
-  const lbm = weightKg * (1 - bodyFatPct / 100);
+  // Lean mass rounded to 0.1 kg, the same number the user sees in the steps.
+  const lbm = Math.round(weightKg * (1 - bodyFatPct / 100) * 10) / 10;
   return Math.round(370 + 21.6 * lbm);
 }
 

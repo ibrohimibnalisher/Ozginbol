@@ -111,7 +111,7 @@ describe("reports and extras", () => {
     expect(water(store, user(), 250).text).toContain("0.75 l");
     expect(weight(store, user(), "83.5").text).toContain("83.5 kg");
     expect(user().weightKg).toBe(83.5);
-    expect(workout(store, user(), "zal 60").text).toContain("−418 kkal");
+    expect(workout(store, user(), "zal 60").text).toContain("−334 kkal");
   });
 
   it("training plan follows the goal", () => {

@@ -158,7 +158,7 @@ const DISHES: Food[] = [
     "gosht", [165, 31, 3.6, 0], { porsiya: 150, dona: 200 }, "porsiya", "usda"),
   f("tovuq", ["Tovuq go'shti (terisi bilan)", "Курица", "Chicken"],
     ["tovuq", "tovuq go'shti", "tovuq soni", "курица", "chicken"],
-    "gosht", [215, 18.6, 15, 0], { porsiya: 200 }, "porsiya", "usda"),
+    "gosht", [239, 27.3, 13.6, 0], { porsiya: 200 }, "porsiya", "usda"),
   f("mol_gosht", ["Mol go'shti (qaynatilgan)", "Говядина отварная", "Boiled beef"],
     ["mol go'shti", "go'sht", "gosht", "говядина", "мясо", "beef"],
     "gosht", [254, 25.8, 16.8, 0], { porsiya: 150, bolak: 50 }, "porsiya", "ru-table"),
@@ -352,7 +352,7 @@ const DISHES: Food[] = [
   // ───────────── Shirinliklar ─────────────
   f("shakar", ["Shakar", "Сахар", "Sugar"],
     ["shakar", "qand", "сахар", "sugar"],
-    "shirinlik", [399, 0, 0, 99.8], { choy_qoshiq: 5, dona: 5, osh_qoshiq: 15 }, "choy_qoshiq", "usda"),
+    "shirinlik", [387, 0, 0, 100], { choy_qoshiq: 5, dona: 5, osh_qoshiq: 15 }, "choy_qoshiq", "usda"),
   f("asal", ["Asal", "Мёд", "Honey"],
     ["asal", "мед", "мёд", "honey"],
     "shirinlik", [304, 0.3, 0, 82.4], { choy_qoshiq: 8, osh_qoshiq: 21 }, "choy_qoshiq", "usda"),
