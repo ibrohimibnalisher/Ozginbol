@@ -120,7 +120,7 @@ describe("targets", () => {
   });
 
   it("converts food to walking minutes", () => {
-    expect(minutesToBurn("walk", 70, 377)).toBe(92);
+    expect(minutesToBurn("walk", 70, 377)).toBe(129); // net (3.5 − 1) MET × 70 kg = 175 kcal/h
   });
 });
 

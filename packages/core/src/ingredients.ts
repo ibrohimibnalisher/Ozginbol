@@ -46,7 +46,7 @@ export const INGREDIENTS: Food[] = [
   ing("x_pomidor", ["Pomidor", "Помидор", "Tomato"], ["pomidor", "помидор", "tomato"],
     [18, 0.9, 0.2, 3.9, 1.2], "USDA SR Legacy 11529: Tomatoes, red, ripe, raw", { dona: 120 }),
   ing("x_qalampir", ["Bulg'or qalampiri", "Перец болгарский", "Bell pepper"], ["bulg'or qalampir", "qalampir", "болгарский перец", "bell pepper"],
-    [26, 1, 0.3, 6, 2.1], "USDA SR Legacy 11821: Peppers, sweet, red, raw", { dona: 150 }),
+    [31, 1, 0.3, 6, 2.1], "USDA SR Legacy 11821: Peppers, sweet, red, raw", { dona: 150 }),
   ing("x_sarimsoq", ["Sarimsoq", "Чеснок", "Garlic"], ["sarimsoq", "чеснок", "garlic"],
     [149, 6.4, 0.5, 33.1, 2.1], "USDA SR Legacy 11215: Garlic, raw", { dona: 40 }),
   ing("x_noxat", ["No'xat (quruq)", "Нут", "Chickpeas, dry"], ["no'xat", "noxat", "нут", "chickpeas"],

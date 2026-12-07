@@ -26,18 +26,27 @@ export const EXERCISES: Exercise[] = [
   { id: "housework", name: { uz: "Uy yumushlari", ru: "Уборка дома", en: "Housework" }, met: 3.3 },
 ];
 
-/** Calories burned: MET × body weight (kg) × hours. */
+/**
+ * Extra calories burned by a workout: (MET − 1) × body weight (kg) × hours.
+ * 1 MET ≈ 1 kcal/kg/h is the resting burn, which BMR/TDEE already count, so it is
+ * subtracted (net energy, ACSM). Gross MET × kg × h would count that rest twice
+ * when the workout is added to the daily budget.
+ */
+export function netKcalPerHour(met: number, weightKg: number): number {
+  return Math.max(0, met - 1) * weightKg;
+}
+
 export function caloriesBurned(exerciseId: string, weightKg: number, minutes: number): number {
   const ex = EXERCISES.find((e) => e.id === exerciseId);
   if (!ex) throw new Error(`Unknown exercise: ${exerciseId}`);
-  return Math.round(ex.met * weightKg * (minutes / 60));
+  return Math.round(netKcalPerHour(ex.met, weightKg) * (minutes / 60));
 }
 
 /** Minutes of an exercise needed to burn `kcal`. Handy for "1 somsa = 40 min walking". */
 export function minutesToBurn(exerciseId: string, weightKg: number, kcal: number): number {
   const ex = EXERCISES.find((e) => e.id === exerciseId);
   if (!ex) throw new Error(`Unknown exercise: ${exerciseId}`);
-  return Math.round((kcal / (ex.met * weightKg)) * 60);
+  return Math.round((kcal / netKcalPerHour(ex.met, weightKg)) * 60);
 }
 
 const EXERCISE_WORDS: [RegExp, string][] = [
