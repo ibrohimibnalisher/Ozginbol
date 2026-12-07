@@ -40,7 +40,7 @@ describe("diary reducer", () => {
   it("workouts add burned calories to the budget", () => {
     let s = reducer(EMPTY, { type: "setProfile", profile });
     s = reducer(s, { type: "workout", day: today, exerciseId: "run", minutes: 30 });
-    expect(summarize(s, today).burned).toBe(353);
+    expect(summarize(s, today).burned).toBe(310); // (8.3 − 1) MET × 85 kg × 0.5 h
   });
 
   it("streak, frequent inputs, meal by hour and tips", () => {
