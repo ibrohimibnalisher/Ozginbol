@@ -191,22 +191,9 @@ export default function Profile({ onWizard, onStats, onMyFoods, onTraining, onPh
   const plan = [...state.settings.plans].reverse().find((x) => x.from <= today);
   const lastM = state.measurements[state.measurements.length - 1];
   const bf = p.bodyFatPct;
-  const sexLabel = tr(p.sex === "male" ? "Erkak" : "Ayol");
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 130, gap: 14 }}>
-      <Row style={{ gap: 14, paddingTop: 6 }}>
-        <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
-          <Icon name={p.sex === "male" ? "male" : "female"} size={28} color="#fff" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: t.text, fontSize: 28, fontWeight: "800", letterSpacing: -0.8 }}>{tr("Profil")}</Text>
-          <Text style={{ color: t.muted, fontSize: 14 }}>
-            {sexLabel} · {tr("{n} yosh", { n: p.age })} · {p.heightCm} {tr("sm")}
-          </Text>
-        </View>
-        <IconButton name="chart" label={tr("Statistika")} onPress={onStats} />
-      </Row>
 
       <Card style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
         <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: t.accentSoft, alignItems: "center", justifyContent: "center" }}>
@@ -228,19 +215,19 @@ export default function Profile({ onWizard, onStats, onMyFoods, onTraining, onPh
         <Pressable onPress={() => setWeightOpen(true)} style={{ height: 44, paddingHorizontal: 18, borderRadius: 14, backgroundColor: t.accent, justifyContent: "center" }}>
           <Text style={{ color: "#fff", fontWeight: "800" }}>{tr("Kiritish")}</Text>
         </Pressable>
+        <IconButton name="chart" label={tr("Statistika")} onPress={onStats} />
       </Card>
 
       <Card style={{ gap: 14 }}>
         <Row style={{ justifyContent: "space-between" }}>
-          <SectionLabel>{tr("Kunlik me'yor")}</SectionLabel>
+          <Text style={{ color: t.text, fontSize: 40, fontWeight: "800", letterSpacing: -1.2, flex: 1 }}>
+            {fmt(tg.calories)} <Text style={{ fontSize: 15, color: t.muted, fontWeight: "600" }}>{tr("kuniga kkal")}</Text>
+          </Text>
           <Row style={{ gap: 8 }}>
             <IconButton name="pencil" size={38} label={tr("Qo'lda o'zgartirish")} onPress={() => setTargetOpen(true)} />
             <IconButton name="refresh" size={38} label={tr("Qayta hisoblash")} onPress={onWizard} />
           </Row>
         </Row>
-        <Text style={{ color: t.text, fontSize: 40, fontWeight: "800", letterSpacing: -1.2 }}>
-          {fmt(tg.calories)} <Text style={{ fontSize: 15, color: t.muted, fontWeight: "600" }}>{tr("kuniga kkal")}</Text>
-        </Text>
         {(tg.manual || state.settings.refeed) && (
           <Row style={{ gap: 6, flexWrap: "wrap" }}>
             {tg.manual && plan && <Badge text={tr("QO'LDA · {d} DAN", { d: monthDay(Number(plan.from.slice(8)), Number(plan.from.slice(5, 7)), lang).toUpperCase() })} color={t.accentStrong} bg={t.accentSoft} />}
@@ -274,14 +261,13 @@ export default function Profile({ onWizard, onStats, onMyFoods, onTraining, onPh
       </Card>
 
       <Card style={{ gap: 10 }}>
-        <Row style={{ justifyContent: "space-between" }}>
-          <SectionLabel>{tr("Vazn")}</SectionLabel>
+        <Row style={{ justifyContent: "space-between", gap: 8 }}>
+          <Text style={{ color: t.text, fontSize: 26, fontWeight: "800", flex: 1 }}>
+            {(lastW?.kg ?? p.weightKg).toFixed(1)} <Text style={{ fontSize: 14, color: t.muted }}>{tr("kg")}</Text>
+            {p.targetWeightKg ? <Text style={{ fontSize: 14, color: t.muted }}> · {tr("maqsad {kg} kg", { kg: p.targetWeightKg })}</Text> : null}
+          </Text>
           {change !== null && <Badge text={`${change > 0 ? "+" : ""}${change} ${tr("kg")} · 30 ${tr("kun")}`} color={change <= 0 ? t.ok : t.warn} bg={change <= 0 ? t.okSoft : t.warnSoft} />}
         </Row>
-        <Text style={{ color: t.text, fontSize: 26, fontWeight: "800" }}>
-          {(lastW?.kg ?? p.weightKg).toFixed(1)} <Text style={{ fontSize: 14, color: t.muted }}>{tr("kg")}</Text>
-          {p.targetWeightKg ? <Text style={{ fontSize: 14, color: t.muted }}> · {tr("maqsad {kg} kg", { kg: p.targetWeightKg })}</Text> : null}
-        </Text>
         {wSeries.filter((x) => x !== null).length > 1 ? (
           <LineChart values={wSeries} color={t.accent2} target={p.targetWeightKg} />
         ) : (
@@ -290,33 +276,35 @@ export default function Profile({ onWizard, onStats, onMyFoods, onTraining, onPh
       </Card>
 
       <Card style={{ gap: 10 }}>
-        <Row style={{ justifyContent: "space-between" }}>
-          <SectionLabel>{tr("Qadamlar")}</SectionLabel>
+        <Row style={{ justifyContent: "space-between", gap: 8 }}>
+          <Text style={{ color: t.text, fontSize: 26, fontWeight: "800", flex: 1 }}>
+            {fmt(stepsToday)} <Text style={{ fontSize: 14, color: t.muted }}>{tr("/ {g} tadan", { g: fmt(goal) })}</Text>
+          </Text>
           <Text style={{ color: t.ok, fontWeight: "800" }}>{Math.round((stepsToday / goal) * 100)}%</Text>
         </Row>
-        <Text style={{ color: t.text, fontSize: 26, fontWeight: "800" }}>
-          {fmt(stepsToday)} <Text style={{ fontSize: 14, color: t.muted }}>{tr("/ {g} tadan", { g: fmt(goal) })}</Text>
-        </Text>
         <Bars values={steps7} color={t.ok} goal={goal} height={80} labels={days7.map((d) => tr(["Ya", "Du", "Se", "Ch", "Pa", "Ju", "Sh"][weekday(d)]!))} />
       </Card>
 
       <Pressable onPress={() => setFatOpen(true)}>
         <Card style={{ gap: 10 }}>
-          <Row style={{ justifyContent: "space-between" }}>
-            <SectionLabel>{tr("Tana yog'i")}</SectionLabel>
-            {bf ? <Badge text={cap(tr(FAT_CATEGORY_LABELS[fatCategory(p.sex, bf)]))} color={t.accentStrong} bg={t.accentSoft} /> : <Icon name="chevronR" size={18} color={t.faint} />}
-          </Row>
           {bf ? (
             <>
-              <Text style={{ color: t.text, fontSize: 26, fontWeight: "800" }}>
-                {bf}
-                <Text style={{ fontSize: 14, color: t.muted }}> %</Text>
-                {lastM && <Text style={{ fontSize: 13, color: t.faint }}> · {tr("bel {w} sm, bo'yin {n} sm", { w: lastM.waistCm, n: lastM.neckCm })}</Text>}
-              </Text>
+              <Row style={{ justifyContent: "space-between", gap: 8 }}>
+                <Text style={{ color: t.text, fontSize: 26, fontWeight: "800", flex: 1 }}>
+                  {bf}
+                  <Text style={{ fontSize: 14, color: t.muted }}> %</Text>
+                  {lastM && <Text style={{ fontSize: 13, color: t.faint }}> · {tr("bel {w} sm, bo'yin {n} sm", { w: lastM.waistCm, n: lastM.neckCm })}</Text>}
+                </Text>
+                <Badge text={cap(tr(FAT_CATEGORY_LABELS[fatCategory(p.sex, bf)]))} color={t.accentStrong} bg={t.accentSoft} />
+              </Row>
               <FatScale pct={bf} sex={p.sex} />
             </>
           ) : (
-            <Text style={{ color: t.muted }}>{tr("Bel va bo'yin aylanasini o'lchang: yog' foizi va me'yor aniqroq chiqadi.")}</Text>
+            <Row style={{ gap: 10 }}>
+              <Icon name="ruler" size={20} color={t.accentStrong} />
+              <Text style={{ color: t.muted, flex: 1 }}>{tr("Bel va bo'yin aylanasini o'lchang: yog' foizi va me'yor aniqroq chiqadi.")}</Text>
+              <Icon name="chevronR" size={18} color={t.faint} />
+            </Row>
           )}
         </Card>
       </Pressable>

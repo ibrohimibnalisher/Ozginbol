@@ -33,8 +33,6 @@ export default function Settings() {
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 130, gap: 12 }} keyboardShouldPersistTaps="handled">
-      <Text style={{ color: t.text, fontSize: 32, fontWeight: "800", letterSpacing: -1, paddingTop: 6 }}>{tr("Sozlamalar")}</Text>
-
       <SectionLabel style={{ marginTop: 6 }}>{tr("Kundalik")}</SectionLabel>
       <View style={{ backgroundColor: t.card, borderRadius: 20, paddingHorizontal: 14 }}>
         <ToggleRow icon="leaf" color={t.ok} title={tr("Kletchatka")} subtitle={tr("Kundalikda tola miqdorini ko'rsatish")} value={s.showFiber} onChange={(v) => set({ showFiber: v })} />
@@ -139,7 +137,7 @@ export default function Settings() {
       >
         <Text style={{ color: t.danger, fontWeight: "800" }}>{confirm ? tr("Rostdan ham hammasini o'chiraymi? Bosing") : tr("Ma'lumotlarni tozalash")}</Text>
       </Pressable>
-      <Text style={{ color: t.faint, textAlign: "center", fontSize: 12 }}>BeHealthy 0.7.1</Text>
+      <Text style={{ color: t.faint, textAlign: "center", fontSize: 12 }}>BeHealthy 0.7.2</Text>
 
       <Sheet visible={mealsOpen} onClose={() => setMealsOpen(false)} title={tr("Ovqatlanishlar")} subtitle={tr("Kundalikda qaysilari ko'rinsin")}>
         <View style={{ backgroundColor: t.card, borderRadius: 20, paddingHorizontal: 14 }}>
