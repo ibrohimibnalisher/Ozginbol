@@ -2,7 +2,7 @@
   "expo": {
     "name": "BeHealthy",
     "slug": "behealthy",
-    "version": "0.7.3",
+    "version": "0.7.4",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -20,7 +20,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0f2357"
       },
-      "versionCode": 10
+      "versionCode": 11
     },
     "web": {
       "bundler": "metro",

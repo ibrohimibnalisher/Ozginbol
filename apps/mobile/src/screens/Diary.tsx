@@ -124,11 +124,12 @@ export default function Diary({ day, setDay, onAdd, onMenu }: { day: string; set
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 130, gap: 14 }}>
       <Row style={{ justifyContent: "space-between", paddingTop: 6 }}>
         <View style={{ flex: 1 }}>
+          <Text style={{ color: t.text, fontSize: 32, fontWeight: "800", letterSpacing: -1 }}>{tr("Kundalik")}</Text>
           <Row style={{ gap: 6 }}>
             <Pressable onPress={() => setDay(shiftDay(day, -1))} hitSlop={10} accessibilityLabel={tr("Oldingi kun")}>
               <Icon name="chevronL" size={16} color={t.muted} />
             </Pressable>
-            <Text style={{ color: t.text, fontSize: 20, fontWeight: "800" }}>{dayTitle(day, tr, lang)}</Text>
+            <Text style={{ color: t.muted, fontSize: 14.5, fontWeight: "600" }}>{dayTitle(day, tr, lang)}</Text>
             {!isToday && (
               <Pressable onPress={() => setDay(shiftDay(day, 1))} hitSlop={10} accessibilityLabel={tr("Keyingi kun")}>
                 <Icon name="chevronR" size={16} color={t.muted} />
