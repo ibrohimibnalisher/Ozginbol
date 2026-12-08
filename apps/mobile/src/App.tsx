@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, BackHandler, Pressable, Text, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, Animated, BackHandler, Easing, Pressable, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { dayKey, type MealType } from "./diary";
@@ -26,6 +26,10 @@ const TABS: { id: Tab; icon: IconName; label: string }[] = [
   { id: "profile", icon: "profile", label: "Profil" },
 ];
 
+const TAB_ON = 124;
+const TAB_OFF = 88;
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 function Shell() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -35,6 +39,24 @@ function Shell() {
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [day, setDay] = useState(dayKey());
   const [adding, setAdding] = useState<MealType | null>(null);
+  // iOS-style motion: the blue pill springs to the new tab, the page slides in from that side.
+  const tabIndex = TABS.findIndex((x) => x.id === tab);
+  const pos = useRef(new Animated.Value(tabIndex)).current;
+  const slide = useRef(new Animated.Value(0)).current;
+  const fade = useRef(new Animated.Value(1)).current;
+  const prevIndex = useRef(tabIndex);
+  useEffect(() => {
+    const dir = Math.sign(tabIndex - prevIndex.current);
+    prevIndex.current = tabIndex;
+    Animated.spring(pos, { toValue: tabIndex, useNativeDriver: false, damping: 18, stiffness: 190, mass: 0.9 }).start();
+    if (!dir) return;
+    slide.setValue(dir * 60);
+    fade.setValue(0.4);
+    Animated.parallel([
+      Animated.spring(slide, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 220 }),
+      Animated.timing(fade, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]).start();
+  }, [tabIndex]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -83,7 +105,7 @@ function Shell() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={{ flex: 1 }}>{body}</View>
+      <Animated.View style={{ flex: 1, opacity: overlay && overlay !== "wizard" ? 1 : fade, transform: [{ translateX: overlay && overlay !== "wizard" ? 0 : slide }] }}>{body}</Animated.View>
       {(!overlay || overlay === "wizard") && (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: Math.max(insets.bottom, 10) + 6, alignItems: "center" }}>
           <View
@@ -102,19 +124,37 @@ function Shell() {
               elevation: 12,
             }}
           >
-            {TABS.map((x) => {
+            <Animated.View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                top: 6,
+                height: 52,
+                width: TAB_ON,
+                borderRadius: 26,
+                backgroundColor: t.accent,
+                left: pos.interpolate({ inputRange: TABS.map((_, i) => i), outputRange: TABS.map((_, i) => 6 + i * (TAB_OFF + 4)) }),
+              }}
+            />
+            {TABS.map((x, i) => {
               const on = tab === x.id;
               return (
-                <Pressable
+                <AnimatedPressable
                   key={x.id}
                   onPress={() => setTab(x.id)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
                   accessibilityLabel={tr(x.label)}
-                  style={{ height: 52, width: on ? 124 : 88, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.accent : "transparent" }}
+                  style={{
+                    height: 52,
+                    borderRadius: 26,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [TAB_OFF, TAB_ON, TAB_OFF], extrapolate: "clamp" }),
+                  }}
                 >
                   <Icon name={x.icon} size={23} color={on ? "#fff" : t.muted} stroke={on ? 2.4 : 2} />
-                </Pressable>
+                </AnimatedPressable>
               );
             })}
           </View>
