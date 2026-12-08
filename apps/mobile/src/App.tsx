@@ -111,7 +111,7 @@ function Shell() {
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
                   accessibilityLabel={tr(x.label)}
-                  style={{ height: 52, width: on ? 96 : 64, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.accent : "transparent" }}
+                  style={{ height: 52, width: on ? 124 : 88, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.accent : "transparent" }}
                 >
                   <Icon name={x.icon} size={23} color={on ? "#fff" : t.muted} stroke={on ? 2.4 : 2} />
                 </Pressable>
