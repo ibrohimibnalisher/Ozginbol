@@ -137,7 +137,7 @@ export default function Settings() {
       >
         <Text style={{ color: t.danger, fontWeight: "800" }}>{confirm ? tr("Rostdan ham hammasini o'chiraymi? Bosing") : tr("Ma'lumotlarni tozalash")}</Text>
       </Pressable>
-      <Text style={{ color: t.faint, textAlign: "center", fontSize: 12 }}>BeHealthy 0.7.2</Text>
+      <Text style={{ color: t.faint, textAlign: "center", fontSize: 12 }}>BeHealthy 0.7.3</Text>
 
       <Sheet visible={mealsOpen} onClose={() => setMealsOpen(false)} title={tr("Ovqatlanishlar")} subtitle={tr("Kundalikda qaysilari ko'rinsin")}>
         <View style={{ backgroundColor: t.card, borderRadius: 20, paddingHorizontal: 14 }}>

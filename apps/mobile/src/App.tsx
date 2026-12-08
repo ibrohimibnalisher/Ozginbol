@@ -111,11 +111,9 @@ function Shell() {
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
                   accessibilityLabel={tr(x.label)}
-                  style={{ height: 52, minWidth: 64, paddingHorizontal: on ? 20 : 16, borderRadius: 26, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, overflow: "hidden" }}
+                  style={{ height: 52, width: on ? 96 : 64, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.accent : "transparent" }}
                 >
-                  {on && <Gradient />}
-                  <Icon name={x.icon} size={22} color={on ? "#fff" : t.muted} stroke={on ? 2.4 : 2} />
-                  {on && <Text style={{ color: "#fff", fontWeight: "800", fontSize: 14.5 }}>{tr(x.label)}</Text>}
+                  <Icon name={x.icon} size={23} color={on ? "#fff" : t.muted} stroke={on ? 2.4 : 2} />
                 </Pressable>
               );
             })}
